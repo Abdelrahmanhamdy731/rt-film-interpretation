@@ -268,9 +268,10 @@ button:focus-visible, input:focus-visible { outline: 2px solid #2f2a29; outline-
 
 
 /* --- accounts --- */
-#gate { display: none; }
-body.locked #gate { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px 18px; }
-body.locked #app, body.locked #bar, body.locked #admin { display: none; }
+#gate, #waiting { display: none; }
+body.locked #gate, body.waiting #waiting { display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 24px 18px; }
+body.locked #app, body.locked #bar, body.locked #admin, body.locked #pwpanel,
+body.waiting #app, body.waiting #bar, body.waiting #admin, body.waiting #pwpanel { display: none; }
 .gate-card { width: 100%; max-width: 360px; background: #fff; border: 1px solid var(--hair); border-radius: 12px; padding: 26px 22px; }
 .gate-card h1 { font-size: 24px; margin: 0 0 6px; }
 .gate-sub { margin: 0 0 18px; color: var(--ink-2); font-size: 14px; }
@@ -280,12 +281,16 @@ body.locked #app, body.locked #bar, body.locked #admin { display: none; }
 .gate-field input:focus { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(115,168,154,0.2); }
 .gate-btn { width: 100%; margin-top: 6px; padding: 12px; border: 0; border-radius: 8px; background: var(--ink); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .gate-btn[disabled] { opacity: 0.6; cursor: default; }
+.gate-btn2 { width: 100%; margin-top: 8px; padding: 11px; border: 1px solid rgba(77,53,51,0.2); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
 .gate-msg { min-height: 18px; margin: 10px 0 0; font-size: 13px; color: #a12c2c; }
+.gate-note { min-height: 18px; margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
 .gate-fine { margin: 16px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+.gate-alt { margin: 14px 0 0; font-size: 13px; color: var(--ink-2); }
+.linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--teal-ink); text-decoration: underline; cursor: pointer; }
 #bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; max-width: 720px; margin: 0 auto; padding: 14px 18px 4px; font-size: 12.5px; color: var(--ink-3); }
 .bar-gap { flex: 1; }
 .bar-btn { border: 1px solid rgba(77,53,51,0.2); background: #fff; border-radius: 7px; padding: 6px 11px; font: inherit; font-size: 12.5px; color: var(--ink); cursor: pointer; }
-#admin { max-width: 720px; margin: 10px auto 0; padding: 0 18px; }
+#admin, #pwpanel { max-width: 720px; margin: 10px auto 0; padding: 0 18px; }
 .admin-card { background: #fff; border: 1px solid var(--hair); border-radius: 12px; padding: 18px; }
 .admin-card h2 { font-size: 15px; margin: 0 0 12px; }
 .admin-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
@@ -299,6 +304,19 @@ table.mem td { padding: 8px 4px; border-bottom: 1px solid var(--hair); vertical-
 table.mem td.acts { text-align: right; white-space: nowrap; }
 table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 12px; cursor: pointer; margin-left: 6px; }
 .pw { font-family: var(--mono); background: #f6f4ef; border: 1px dashed rgba(77,53,51,0.25); border-radius: 8px; padding: 10px; margin: 8px 0 0; font-size: 14px; word-break: break-all; }
+.st { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; }
+.st-approved { color: #2f6b58; background: rgba(115,168,154,0.18); }
+.st-pending { color: #8a5a12; background: rgba(214,158,46,0.18); }
+.st-revoked { color: #a12c2c; background: rgba(200,30,43,0.12); }
+.tag { font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); border: 1px solid var(--hair); border-radius: 5px; padding: 1px 5px; margin-left: 4px; }
+@media (max-width: 559px) {
+  table.mem thead { display: none; }
+  table.mem tr { display: block; border-bottom: 1px solid var(--hair); padding: 9px 0; }
+  table.mem td { display: block; border: 0; padding: 2px 0; }
+  table.mem td.acts { text-align: left; white-space: normal; margin-top: 5px; }
+  table.mem button { margin: 4px 6px 0 0; }
+  table.mem td:first-child { word-break: break-all; }
+}
 </style>
 </head>
 <body class="locked">
@@ -314,14 +332,51 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
       <button type="submit" id="si-btn" class="gate-btn">Sign in</button>
       <p id="si-msg" class="gate-msg" role="alert"></p>
     </form>
-    <p class="gate-fine">Accounts are made by the admin. There is no public sign-up.</p>
+    <p class="gate-alt">No account yet? <button type="button" id="to-signup" class="linkish">Create one</button></p>
+    <form id="signup-form" autocomplete="on" novalidate hidden>
+      <label class="gate-field"><span>Email</span>
+        <input id="su-email" type="email" autocomplete="username" spellcheck="false" required></label>
+      <label class="gate-field"><span>Password</span>
+        <input id="su-pass" type="password" autocomplete="new-password" required></label>
+      <label class="gate-field"><span>Repeat password</span>
+        <input id="su-pass2" type="password" autocomplete="new-password" required></label>
+      <button type="submit" id="su-btn" class="gate-btn">Create account</button>
+      <p id="su-msg" class="gate-msg" role="alert"></p>
+      <p class="gate-fine">A new account stays locked until the admin approves it. The admin sees it in the Accounts list.</p>
+      <p class="gate-alt">Already have an account? <button type="button" id="to-signin" class="linkish">Sign in</button></p>
+    </form>
+  </div>
+</div>
+<div id="waiting">
+  <div class="gate-card">
+    <h1 id="wait-title">Waiting for approval</h1>
+    <p class="gate-sub" id="wait-sub"></p>
+    <p id="wait-msg" class="gate-note"></p>
+    <button type="button" id="wait-check" class="gate-btn">Check again</button>
+    <button type="button" id="wait-out" class="gate-btn2">Sign out</button>
   </div>
 </div>
 <div id="bar" hidden><span id="bar-who"></span><span class="bar-gap"></span>
+  <button type="button" id="btn-pw" class="bar-btn">Change password</button>
   <button type="button" id="btn-admin" class="bar-btn" hidden>Accounts</button>
   <button type="button" id="btn-out" class="bar-btn">Sign out</button></div>
+<div id="pwpanel" hidden>
+  <div class="admin-card">
+    <h2>Change password</h2>
+    <form id="pw-form" novalidate>
+      <div class="admin-row">
+        <input id="pw-new" type="password" placeholder="new password" autocomplete="new-password" spellcheck="false">
+        <input id="pw-new2" type="password" placeholder="repeat new password" autocomplete="new-password" spellcheck="false">
+        <button type="submit" id="pw-save">Change password</button>
+      </div>
+      <p class="admin-msg" id="pw-msg"></p>
+      <p class="gate-fine">At least 8 characters. There is no email reset on this site: if you forget it, ask the admin to set a new one.</p>
+    </form>
+  </div>
+</div>
 <div id="admin" hidden></div>
 <div id="app"></div>
+
 <script>
 (()=>{function S(e){let t=String(e).trim().replace(",",".");if(t==="")return null;let n=t.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);if(n){let l=Number(n[3]);return l?Number(n[1])+Number(n[2])/l:null}let i=t.match(/^(\d+)\s*\/\s*(\d+)$/);if(i){let l=Number(i[2]);return l?Number(i[1])/l:null}if(!/^\d*\.?\d+$/.test(t))return null;let a=Number(t);return Number.isFinite(a)?a:null}var r=1e-9;function w(e){if(!Number.isFinite(e))return"—";let t=Math.abs(e),n=t>=100?0:t>=10?1:2,i=e.toFixed(n);return i.indexOf(".")>=0&&(i=i.replace(/0+$/,"").replace(/\.$/,"")),i}var c=e=>`${w(e)} mm`,d=(e,t)=>`${w(e)} mm${t?` (${t} in.)`:""}`,h=(e,t)=>{let n=e[t];return typeof n=="number"&&Number.isFinite(n)?n:void 0},k=(e,t,n,i,a,l)=>({measure:e,value:t,limit:n,pass:i,clause:a,note:l}),L=e=>e.filter(t=>t!==null);function f(e,t=[],n){let i=e.find(a=>!a.pass);return i?{verdict:"reject",headline:n!=null?n:`Over the limit on ${i.measure.toLowerCase()}`,checks:e,film:t}:t.length?{verdict:"check",headline:"Within the size limits, one step left on the film",checks:e,film:t}:{verdict:"accept",headline:"Every applicable limit is met",checks:e,film:t}}var ae={id:"crack",name:"Crack",shape:"crack",short:"Any crack in the weld or heat-affected zone",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0,hint:"For the record; any length rejects."}],run:(e,t)=>f([k("Crack",h(e,"len")?c(h(e,"len")):"present","none permitted",!1,t.service==="severe"?"Table 341.3.2-1, criterion A (severe cyclic)":"Table 341.3.2-1, criterion A")],[],"A crack rejects the weld at any size")},le={id:"lof",name:"Incomplete fusion",shape:"edgeLine",short:"Lack of fusion along a side wall or between passes",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0,hint:"For the record; any length rejects."}],run:(e,t)=>f([k("Incomplete fusion",h(e,"len")?c(h(e,"len")):"present","none permitted",!1,"Table 341.3.2-1, criterion A","Incomplete fusion is not permitted on external surfaces either.")],[],"Incomplete fusion rejects the weld at any size")},se={id:"ip",name:"Incomplete penetration",shape:"centreLine",short:"Dark line along the root, one wall not reached",needs:["weld"],fields:[{key:"len",kind:"len",label:"Longest single indication",optional:!0,hint:"Measured along the weld."},{key:"agg",kind:"len",label:e=>`Total length in the worst ${w(Math.min(150,e.weld))} mm of weld`,hint:"Add every incomplete-penetration line in that length."}],validate:e=>{let t=h(e,"agg"),n=h(e,"len");return t!==void 0&&n!==void 0&&t<n?"The total cannot be shorter than the longest single indication.":null},run:(e,t)=>{var a;let n=(a=h(e,"agg"))!=null?a:0;if(t.service==="severe")return f([k("Incomplete penetration",n>0?`${w(n)} mm total`:"present","none permitted",n<=r,"Table 341.3.2-1, criterion A (severe cyclic)")]);let i=Math.min(38,.25*t.weld);return f([k("Total length in the worst 150 mm",c(n),`≤ ${d(i)} (38 mm, or 25% of the weld length if that is less)`,n<=i+r,"Table 341.3.2-1, criterion B")])}},oe={id:"rounded",name:"Porosity, rounded slag",shape:"dots",short:"Rounded indications: largest dimension of one",fields:[{key:"size",kind:"len",label:"Largest rounded indication",hint:"Largest dimension of one pore or slag spot, tail included."},{key:"iso",kind:"choice",label:"Distance to the nearest other indication",def:"close",options:[{value:"close",label:"Under 25 mm"},{value:"iso",label:"25 mm or more"}]}],run:(e,t)=>{var u;let n=(u=h(e,"size"))!=null?u:0,i=t.t,a=i<3?i/10:i<=6?.4:i<=50?.8:1.6;if(n<=a+r)return{verdict:"accept",headline:"Below the relevance threshold",film:[],checks:[k("Indication size",c(n),`≤ ${d(a)} relevance threshold`,!0,"BPVC VIII-1, Appendix 4, 4-1(b)","An indication this small is not evaluated as a rounded indication.")]};let l=Math.min(i/4,4),o=i>50?10:Math.min(i/3,6),m=t.service==="normal"&&i>6?1.5:1,p=(e.iso==="iso"?o:l)*m;return f([k("Largest rounded indication",c(n),`≤ ${d(p)}${m>1?" (Appendix 4 size × 1.5)":""}`,n<=p+r,t.service==="severe"?"Table 341.3.2-1, criterion D → Appendix 4":"Table 341.3.2-1, criterion E → Appendix 4",m>1?"Walls over 6 mm in Normal and Category M service take 1.5 × the Appendix 4 limit.":void 0)],["Compare the spread with the Appendix 4 chart for this wall thickness (Figs. 4-3 to 4-8). Aligned and clustered indications have their own limits."])}},re={id:"linear",name:"Slag or linear indication",shape:"lens",short:"Length and width of one elongated indication",fields:[{key:"len",kind:"len",label:"Longest single indication",hint:"Longest dimension; a broken slag line counts as one."},{key:"wid",kind:"len",label:"Width of that indication",hint:"Across the indication, not across the weld."},{key:"agg",kind:"len",label:e=>e.service==="severe"?`Total length in any ${w(12*e.t)} mm of weld`:`Total length in the worst ${w(Math.min(150,e.weld))} mm of weld`}],run:(e,t)=>{var m,p,u;let n=(m=h(e,"len"))!=null?m:0,i=(p=h(e,"wid"))!=null?p:0,a=(u=h(e,"agg"))!=null?u:0,l=t.t;if(t.service==="severe")return f([k("Individual length",c(n),`≤ ${d(l/3)} (Tw/3)`,n<=l/3+r,"Table 341.3.2-1, criterion F"),k("Individual width",c(i),`≤ ${d(Math.min(2.5,l/3))} (2.5 mm and Tw/3)`,i<=Math.min(2.5,l/3)+r,"Table 341.3.2-1, criterion F"),k("Total length",c(a),`≤ ${d(l)} (Tw in any 12Tw)`,a<=l+r,"Table 341.3.2-1, criterion F")]);let o=Math.min(4*l,.08*t.weld);return f([k("Individual length",c(n),`≤ ${d(2*l)} (2Tw)`,n<=2*l+r,"Table 341.3.2-1, criterion G"),k("Individual width",c(i),`≤ ${d(Math.min(3,l/2))} (3 mm and Tw/2)`,i<=Math.min(3,l/2)+r,"Table 341.3.2-1, criterion G"),k("Total length",c(a),`≤ ${d(o)} (4Tw, or 8% of the weld length if that is less)`,a<=o+r,"Table 341.3.2-1, criterion G")])}},ce={id:"undercut",name:"Undercut",shape:"toe",short:"Depth by gauge, length along the weld",fields:[{key:"depth",kind:"len",label:"Depth",hint:"Measured with a gauge or by mechanical means, not from film density."},{key:"agg",kind:"len",label:e=>`Total length in the worst ${w(Math.min(150,e.weld))} mm of weld`,hint:"Internal and external undercut added together."}],run:(e,t)=>{var o,m;let n=(o=h(e,"depth"))!=null?o:0,i=(m=h(e,"agg"))!=null?m:0;if(t.service==="severe")return f([k("Undercut",n>0||i>0?`${w(n)} mm deep, ${w(i)} mm long`:"present","none permitted",n<=r&&i<=r,"Table 341.3.2-1, criterion A (severe cyclic)")]);let a=Math.min(1,t.t/4),l=Math.min(38,.25*t.weld);return f([k("Depth",c(n),`≤ ${d(a)} (1 mm and Tw/4)`,n<=a+r,"Table 341.3.2-1, criterion H","Depth is judged by visual or mechanical measurement."),k("Total length",c(i),`≤ ${d(l)} (38 mm, or 25% of the weld length if that is less)`,i<=l+r,"Table 341.3.2-1, criterion H")])}},de={id:"concavity",name:"Concave root, burn-through",shape:"concave",short:"Density against the parent metal, total thickness",fields:[{key:"darker",kind:"choice",label:"Density through the area",def:"no",options:[{value:"no",label:"Not darker than parent"},{value:"yes",label:"Darker than parent"}]},{key:"tot",kind:"len",label:"Total joint thickness through the area, reinforcement included",optional:!0}],run:(e,t)=>{let n=e.darker==="yes",i=h(e,"tot"),a=[k("Image density",n?"darker than the adjacent parent metal":"not darker than the adjacent parent metal","not darker",!n,"Table 341.3.2-1, criterion K, note 5","A density darker than the adjacent base metal is cause for rejection.")];return i!==void 0&&a.push(k("Total joint thickness",c(i),`≥ ${c(t.t)} (Tw)`,i>=t.t-r,"Table 341.3.2-1, criterion K")),f(a)}},he={id:"reinforcement",name:"Reinforcement height",shape:"mixed",short:"Cap or root height above the surface",fields:[{key:"h",kind:"len",label:"Height in any plane through the weld",hint:"Each side is measured from the adjacent component surface."}],run:(e,t)=>{var l;let n=(l=h(e,"h"))!=null?l:0,i=t.t,a=i<=6?1.5:i<=13?3:i<=25?4:5;return f([k("Height of face or root reinforcement",c(n),`≤ ${d(a)} for Tw ${w(i)} mm`,n<=a+r,"Table 341.3.2-1, criterion L","Weld metal has to merge smoothly into the component surfaces.")])}},ue={id:"crack",name:"Crack",shape:"crack",short:"Any crack, any length",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0}],run:e=>f([k("Crack",h(e,"len")?c(h(e,"len")):"present","none permitted",!1,"UW-51(b)(1)")],[],"A crack rejects the joint at any size")},me={id:"lof",name:"Incomplete fusion",shape:"edgeLine",short:"Zone of fusion not achieved",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0}],run:e=>f([k("Incomplete fusion",h(e,"len")?c(h(e,"len")):"present","none permitted",!1,"UW-51(b)(1)")],[],"Incomplete fusion rejects the joint at any size")},ge={id:"ip",name:"Incomplete penetration",shape:"centreLine",short:"Root not fused through the wall",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0}],run:e=>f([k("Incomplete penetration",h(e,"len")?c(h(e,"len")):"present","none permitted",!1,"UW-51(b)(1)")],[],"Incomplete penetration rejects the joint at any size")},pe={id:"elongated",name:"Slag, elongated indication",shape:"lens",short:"Length of one elongated indication",fields:[{key:"len",kind:"len",label:"Length of the indication",hint:"Longest dimension on the film."}],run:(e,t)=>{var o;let n=(o=h(e,"len"))!=null?o:0,i=t.t,a=i<=19?6:i<=57?i/3:19,l=i<=19?"6 mm for t up to 19 mm":i<=57?"t/3 for t 19 to 57 mm":"19 mm above t = 57 mm";return f([k("Elongated indication length",c(n),`≤ ${d(a)} (${l})`,n<=a+r,"UW-51(b)(2)")])}},fe={id:"aligned",name:"Aligned indications",shape:"aligned",short:"Total length of a line of indications",fields:[{key:"agg",kind:"len",label:"Total length of the aligned indications"},{key:"span",kind:"len",label:"Length of weld they occupy"},{key:"longest",kind:"len",label:"Longest indication in the group"},{key:"gap",kind:"len",label:"Largest gap between two of them",optional:!0}],run:(e,t)=>{var y,b,v;let n=(y=h(e,"agg"))!=null?y:0,i=(b=h(e,"span"))!=null?b:0,a=(v=h(e,"longest"))!=null?v:0,l=h(e,"gap"),o=t.t,m=i<=12*o+r,p=l!==void 0&&a>0&&l>6*a+r,u=k("Aggregate length of aligned indications",`${w(n)} mm in ${w(i)} mm`,`≤ ${w(o)} mm within 12t (${w(12*o)} mm)`,!m||n<=o+r||p,"UW-51(b)(3)",p?"Accepted because the gaps between successive indications exceed 6L.":void 0);return m?f([u]):f([u],["The group covers more than 12t. Measure the worst 12t window inside it and enter that span and total."])}},be={id:"rounded",name:"Porosity, rounded indication",shape:"dots",short:"Largest pore, alignment and cluster length",fields:[{key:"size",kind:"len",label:"Largest rounded indication",hint:"Tail included."},{key:"iso",kind:"choice",label:"Distance to the nearest other indication",def:"close",options:[{value:"close",label:"Under 25 mm"},{value:"iso",label:"25 mm or more"}]},{key:"alignSum",kind:"len",label:"Sum of diameters of aligned rounded indications",optional:!0,hint:"Four or more in a line."},{key:"cluster",kind:"len",label:"Length of the longest cluster",optional:!0},{key:"clusterSum",kind:"len",label:"Total length of the clusters in any 150 mm",optional:!0}],run:(e,t)=>{var v;let n=(v=h(e,"size"))!=null?v:0,i=t.t,a=i<3?i/10:i<=6?.4:i<=50?.8:1.6;if(n<=a+r)return{verdict:"accept",headline:"Below the relevance threshold",film:[],checks:[k("Indication size",c(n),`≤ ${d(a)} relevance threshold`,!0,"Appendix 4, 4-1(b)","An indication this small is not evaluated as a rounded indication.")]};let l=Math.min(i/4,4),o=i>50?10:Math.min(i/3,6),m=e.iso==="iso"?o:l,p=h(e,"alignSum"),u=h(e,"cluster"),y=h(e,"clusterSum"),b=L([k("Largest rounded indication",c(n),`≤ ${d(m)}`,n<=m+r,"Appendix 4, 4-1(c)"),p===void 0?null:k("Sum of aligned diameters",c(p),`< ${c(i)} (less than t in 12t)`,p<i-r,"Appendix 4, 4-1(d)"),u===void 0?null:k("Longest cluster",c(u),`≤ ${d(Math.min(25,2*i))} (25 mm or 2t)`,u<=Math.min(25,2*i)+r,"Appendix 4, 4-1(h)"),y===void 0?null:k("All clusters added together",c(y),"≤ 25 mm in any 150 mm",y<=25+r,"Appendix 4, 4-1(h)")]);return f(b,["Compare the random distribution with the Appendix 4 chart for this wall thickness."])}},g=(e,t,n,i,a,l)=>k(e,t,n,i,a,l),ye={id:"crack",name:"Crack",shape:"crack",short:"Crater or star crack, or any other crack",fields:[{key:"type",kind:"choice",label:"Crack type",def:"other",options:[{value:"other",label:"Crack in the weld"},{value:"crater",label:"Crater or star crack"}]},{key:"len",kind:"len",label:"Length on the film"}],run:e=>{var i;let t=(i=h(e,"len"))!=null?i:0;return e.type==="crater"?f([g("Crater or star crack",c(t),`≤ ${d(4,"5/32")}`,t<=4+r,"API 1104, 9.3.10(b)")]):f([g("Crack",c(t),"none permitted",!1,"API 1104, 9.3.10(a)","Only crater and star cracks at a bead stop have a length allowance.")],[],"Any crack other than a crater or star crack is a defect")}},ve={id:"ip",name:"Incomplete penetration",shape:"centreLine",short:"Length of the root line",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var l,o;let n=(l=h(e,"len"))!=null?l:0,i=(o=h(e,"agg"))!=null?o:0,a=.08*t.weld;return f([g("Individual length",c(n),`≤ ${d(25,"1")}`,n<=25+r,"API 1104, 9.3.1(a)"),g("Aggregate in 300 mm",c(i),`≤ ${d(25,"1")}`,i<=25+r,"API 1104, 9.3.1(b)"),t.weld<300?g("Aggregate in a weld under 300 mm",c(i),`≤ ${d(a)} (8% of ${w(t.weld)} mm)`,i<=a+r,"API 1104, 9.3.1(c)"):null].filter(Boolean))}},ke={id:"ipd",name:"Inadequate penetration, high-low",shape:"step",short:"Root line with a step at the joint",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:e=>{var i,a;let t=(i=h(e,"len"))!=null?i:0,n=(a=h(e,"agg"))!=null?a:0;return f([g("Individual length",c(t),`≤ ${d(50,"2")}`,t<=50+r,"API 1104, 9.3.2(a)"),g("Aggregate in 300 mm",c(n),`≤ ${d(75,"3")}`,n<=75+r,"API 1104, 9.3.2(b)")])}},we={id:"icp",name:"Inadequate cross penetration",shape:"centreLine",short:"Root line that does not cross the joint",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:e=>{var i,a;let t=(i=h(e,"len"))!=null?i:0,n=(a=h(e,"agg"))!=null?a:0;return f([g("Individual length",c(t),`≤ ${d(50,"2")}`,t<=50+r,"API 1104, 9.3.3(a)"),g("Aggregate in 300 mm",c(n),`≤ ${d(50,"2")}`,n<=50+r,"API 1104, 9.3.3(b)")])}},$e={id:"if",name:"Incomplete fusion",shape:"edgeLine",short:"Fusion line at a side wall or between passes",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var l,o;let n=(l=h(e,"len"))!=null?l:0,i=(o=h(e,"agg"))!=null?o:0,a=.08*t.weld;return f([g("Individual length",c(n),`≤ ${d(25,"1")}`,n<=25+r,"API 1104, 9.3.4(a)"),g("Aggregate in 300 mm",c(i),`≤ ${d(25,"1")}`,i<=25+r,"API 1104, 9.3.4(b)"),t.weld<300?g("Aggregate in a weld under 300 mm",c(i),`≤ ${d(a)} (8% of ${w(t.weld)} mm)`,i<=a+r,"API 1104, 9.3.4(c)"):null].filter(Boolean))}},Ae={id:"ifd",name:"Incomplete fusion, cold lap",shape:"edgeLine",short:"Cold lap at the fusion face",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length of the indications"}],run:(e,t)=>{var l,o;let n=(l=h(e,"len"))!=null?l:0,i=(o=h(e,"agg"))!=null?o:0,a=.08*t.weld;return f([g("Individual length",c(n),`≤ ${d(50,"2")}`,n<=50+r,"API 1104, 9.3.5(a)"),g("Aggregate in 300 mm",c(i),`≤ ${d(50,"2")}`,i<=50+r,"API 1104, 9.3.5(b)"),g("Aggregate against weld length",c(i),`≤ ${d(a)} (8% of ${w(t.weld)} mm)`,i<=a+r,"API 1104, 9.3.5(c)")])}},Ie={id:"ic",name:"Internal concavity",shape:"concave",short:"Root sag, any length, judged by density",fields:[{key:"darker",kind:"choice",label:"Density of the sag against the thinnest parent metal",def:"no",options:[{value:"no",label:"Not darker"},{value:"yes",label:"Darker"}]}],run:e=>{let t=e.darker==="yes";return f([g("Internal concavity",t?"darker than the thinnest parent metal":"not darker","not darker",!t,"API 1104, 9.3.6",t?"Where the area is darker than the thinnest parent metal, it is a defect.":"Any length is acceptable while the density stays within that of the thinnest parent metal.")])}},Te={id:"bt",name:"Burn-through",shape:"hole",short:"Thinned area at the root",fields:[{key:"thin",kind:"choice",label:"Is part of the area thinner than the thinnest parent metal?",def:"no",options:[{value:"no",label:"No"},{value:"yes",label:"Yes"}]}],run:e=>{let t=e.thin==="yes";return f([g("Burn-through",t?"area thinner than the thinnest parent metal":"not thinner","not thinner",!t,"API 1104, 9.3.7")])}},xe={id:"slag",name:"Slag inclusion",shape:"lens",short:"Length, width and total of slag lines",fields:[{key:"type",kind:"choice",label:"Type",def:"esi",options:[{value:"esi",label:"Elongated, wagon tracks"},{value:"isi",label:"Isolated, irregular"}]},{key:"len",kind:"len",label:"Longest single indication",optional:!0},{key:"wid",kind:"len",label:"Width of that indication"},{key:"agg",kind:"len",label:"Total length of slag indications in the weld"},{key:"count",kind:"num",label:"Number of indications at the width limit in any 300 mm",optional:!0}],run:(e,t)=>{var y,b,v;let n=e.type!=="isi",i=(y=h(e,"len"))!=null?y:0,a=(b=h(e,"wid"))!=null?b:0,l=(v=h(e,"agg"))!=null?v:0,o=h(e,"count"),m=.08*t.weld,p=t.od<60.3,u=[];if(p){if(n)u.push(g("Individual length",c(i),`≤ ${d(3*t.t)} (three times the thinner wall)`,i<=3*t.t+r,"API 1104, 9.3.8.3(a)")),u.push(g("Individual width",c(a),`≤ ${d(1.6,"1/16")}`,a<=1.6+r,"API 1104, 9.3.8.3(c)"));else{let T=l>2*t.t+r&&a>t.t/2+r;u.push(g("Total length and width together",`${w(l)} mm long, ${w(a)} mm wide`,`defect only when both exceed ${d(2*t.t)} and ${d(t.t/2)}`,!T,"API 1104, 9.3.8.3(d)",'The clause joins the two limits with "and": both have to be exceeded.'))}u.push(g("Total against weld length",c(l),`≤ ${d(m)} (8% of ${w(t.weld)} mm)`,l<=m+r,"API 1104, 9.3.8.3(e)"))}else n?(u.push(g("Individual length",c(i),`≤ ${d(50,"2")}`,i<=50+r,"API 1104, 9.3.8.2(a)")),u.push(g("Individual width",c(a),`≤ ${d(1.6,"1/16")}`,a<=1.6+r,"API 1104, 9.3.8.2(d)")),u.push(g("Total in 300 mm",c(l),`≤ ${d(50,"2")}`,l<=50+r,"API 1104, 9.3.8.2(c)"))):(u.push(g("Total in 300 mm",c(l),`≤ ${d(13,"1/2")}`,l<=13+r,"API 1104, 9.3.8.2(e)")),u.push(g("Individual width",c(a),`≤ ${d(3,"1/8")}`,a<=3+r,"API 1104, 9.3.8.2(f)")),u.push(o===void 0?null:g("Count at the width limit in 300 mm",`${w(o)}`,"≤ 4",o<=4+r,"API 1104, 9.3.8.2(g)"))),u.push(g("Total against weld length",c(l),`≤ ${d(m)} (8% of ${w(t.weld)} mm)`,l<=m+r,"API 1104, 9.3.8.2(h)"));return f(L(u),[],n?"Elongated slag: parallel lines count as one indication":void 0)}},Le={id:"porosity",name:"Porosity",shape:"dot",short:"Diameter of the largest pore",fields:[{key:"size",kind:"len",label:"Largest pore, maximum dimension",hint:"A wormhole takes its longest dimension."}],run:(e,t)=>{var a;let n=(a=h(e,"size"))!=null?a:0,i=Math.min(3,.25*t.t);return f([g("Individual pore",c(n),`≤ ${d(i)} (3 mm, or 25% of the wall if that is less)`,n<=i+r,"API 1104, 9.3.9.2(a)")],["Scattered porosity is also judged against the concentration charts, Fig. 20 for walls up to 12.7 mm and Fig. 21 above."])}},Ce={id:"hb",name:"Hollow bead",shape:"hollow",short:"Length of the hollow root bead",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var l,o;let n=(l=h(e,"len"))!=null?l:0,i=(o=h(e,"agg"))!=null?o:0,a=.08*t.weld;return f([g("Individual length",c(n),`≤ ${d(25,"1")}`,n<=25+r,"API 1104, 9.3.9.3(a)"),g("Aggregate in 300 mm",c(i),`≤ ${d(50,"2")}`,i<=50+r,"API 1104, 9.3.9.3(b)"),g("Aggregate against weld length",c(i),`≤ ${d(a)} (8% of ${w(t.weld)} mm)`,i<=a+r,"API 1104, 9.3.9.3(c)")])}},Pe={id:"undercut",name:"Undercut",shape:"toe",short:"Depth by gauge, total length",fields:[{key:"how",kind:"choice",label:"How the depth was measured",def:"gauge",options:[{value:"gauge",label:"Gauge, mechanical"},{value:"film",label:"Film only"}]},{key:"depth",kind:"len",label:"Depth",optional:!0,hint:"Mechanical measurement governs over the film when you have both."},{key:"agg",kind:"len",label:"Total length, internal and external together"}],validate:e=>e.how!=="film"&&h(e,"depth")===void 0?"Enter the depth you measured, or choose film only.":null,run:(e,t)=>{var p,u;let n=(p=h(e,"depth"))!=null?p:0,i=(u=h(e,"agg"))!=null?u:0,a=Math.min(.8,.125*t.t),l=Math.min(.4,.06*t.t),o=Math.min(50,t.weld/6);if(e.how==="film")return f([g("Total length in any 300 mm",c(i),`≤ ${d(50,"2")}`,i<=50+r,"API 1104, 9.3.11(a)"),g("Total against weld length",c(i),`≤ ${d(t.weld/6)} (one sixth of the weld)`,i<=t.weld/6+r,"API 1104, 9.3.11(b)")],[],"Film shows length only, so the depth tiers of Table 8 need a gauge");let m=[];return n>a+r?m.push(g("Depth",c(n),`≤ ${d(a)} (0.8 mm or 12.5% of the wall, whichever is smaller)`,!1,"API 1104, Table 8")):n>l+r?(m.push(g("Depth",c(n),`≤ ${d(a)} (0.8 mm or 12.5% of the wall, whichever is smaller)`,!0,"API 1104, Table 8")),m.push(g("Length at this depth",c(i),`≤ ${d(o)} (50 mm in 300 mm, or one sixth of the weld)`,i<=o+r,"API 1104, Table 8"))):m.push(g("Depth",c(n),`≤ ${d(l)} (0.4 mm or 6% of the wall, whichever is smaller)`,!0,"API 1104, Table 8","At this depth undercut is acceptable regardless of length.")),f(m)}},De={id:"accumulation",name:"Accumulation of indications",shape:"mixed",short:"Total length of every indication together",fields:[{key:"agg",kind:"len",label:"Total length in any 300 mm of weld",hint:"Excluding inadequate penetration due to high-low, and undercut."}],run:(e,t)=>{var a;let n=(a=h(e,"agg"))!=null?a:0,i=.08*t.weld;return f([g("Total in 300 mm",c(n),`≤ ${d(50,"2")}`,n<=50+r,"API 1104, 9.3.12(a)"),g("Total against weld length",c(n),`≤ ${d(i)} (8% of ${w(t.weld)} mm)`,n<=i+r,"API 1104, 9.3.12(b)")])}},Me=[{id:"ut-crack",name:"Crack",shape:"crack",short:"An indication evaluated as a crack",fields:[],run:()=>f([k("Crack","indicated","none permitted on this page",!1,"B31.3, 344.6.2","Stricter than 344.6.2 as written: that paragraph evaluates length against the reference level, so a short planar flaw can pass it. Rejecting a crack outright is the usual procedure and client rule.")],[],"A crack rejects the weld here, at any size")},{id:"ut-indication",name:"Indication above reference",shape:"lens",short:"Amplitude against the reference level, then length",fields:[{key:"amp",kind:"choice",label:"Amplitude against the reference level",def:"above",options:[{value:"above",label:"Above"},{value:"below",label:"At or below"}]},{key:"len",kind:"len",label:"Length of the indication",hint:"Measured along the weld at the evaluation level."}],run:(e,t)=>{var l;if(e.amp!=="above")return{verdict:"accept",headline:"At or below the reference level",film:[],checks:[k("Amplitude","at or below the reference level","above the reference level",!0,"B31.3, 344.6.2(a)","Length is only evaluated once the amplitude is above the reference level.")]};let n=(l=h(e,"len"))!=null?l:0,i=t.t,a=i<=19?6:i<=57?i/3:19;return f([k("Length above the reference level",c(n),`≤ ${d(a)} (6 mm to Tw 19, Tw/3 from 19 to 57, 19 mm above 57)`,n<=a+r,"B31.3, 344.6.2(a)")])}}],D=(e,t)=>{let n=h(e,"h");if(n===void 0)return null;let i=.25*t.t;return g("Through-wall height of the highest indication",c(n),`≤ ${d(i)} (a quarter of the wall)`,n<=i+r,"API 1104, 9.6.2.1(b)")},M={key:"h",kind:"len",label:"Vertical height of the highest single indication",hint:"Through the wall. A quarter of the wall rejects on its own, whatever the length."},Se=[{id:"ut-crack",name:"Crack",shape:"crack",short:"An indication determined to be a crack",fields:[],run:()=>f([k("Crack","indicated","none permitted",!1,"API 1104, 9.6.2.1(a)")],[],"A crack is a defect at any size")},{id:"ut-height",name:"Through-wall height",shape:"step",short:"Vertical height of one indication",fields:[{key:"h",kind:"len",label:"Vertical height through the wall"}],run:(e,t)=>{var a;let n=(a=h(e,"h"))!=null?a:0,i=.25*t.t;return f([k("Through-wall height",c(n),`≤ ${d(i)} (a quarter of the wall)`,n<=i+r,"API 1104, 9.6.2.1(b)")])}},{id:"ut-stack",name:"Stacked heights",shape:"aligned",short:"Heights added at one circumferential location",fields:[{key:"h",kind:"len",label:"Summed vertical height at that location"}],run:(e,t)=>{var a;let n=(a=h(e,"h"))!=null?a:0,i=.25*t.t;return f([k("Summed height",c(n),`≤ ${d(i)} (a quarter of the wall)`,n<=i+r,"API 1104, 9.6.2.1(c)")])}},{id:"ut-ls",name:"Linear, surface connected",shape:"edgeLine",short:"Length of surface-connected linear indications",needs:["weld"],fields:[M,{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var a;let n=(a=h(e,"agg"))!=null?a:0,i=.08*t.weld;return f(L([D(e,t),g("Total in 300 mm",c(n),`≤ ${d(25,"1")}`,n<=25+r,"API 1104, 9.6.2.2(a)"),g("Total against weld length",c(n),`≤ ${d(i)} (8% of ${w(t.weld)} mm)`,n<=i+r,"API 1104, 9.6.2.2(b)")]))}},{id:"ut-lb",name:"Linear, buried",shape:"lens",short:"Length of buried linear indications",needs:["weld"],fields:[M,{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var a;let n=(a=h(e,"agg"))!=null?a:0,i=.08*t.weld;return f(L([D(e,t),g("Total in 300 mm",c(n),`≤ ${d(50,"2")}`,n<=50+r,"API 1104, 9.6.2.3(a)"),g("Total against weld length",c(n),`≤ ${d(i)} (8% of ${w(t.weld)} mm)`,n<=i+r,"API 1104, 9.6.2.3(b)")]))}},{id:"ut-vc",name:"Volumetric cluster",shape:"dots",short:"Maximum dimension of a cluster",fields:[M,{key:"size",kind:"len",label:"Maximum dimension of the cluster"}],run:(e,t)=>{var i;let n=(i=h(e,"size"))!=null?i:0;return f(L([D(e,t),g("Cluster size",c(n),`≤ ${d(13,"1/2")}`,n<=13+r,"API 1104, 9.6.2.5")]))}},{id:"ut-vi",name:"Volumetric individual",shape:"dot",short:"Maximum dimension of one volumetric indication",fields:[M,{key:"size",kind:"len",label:"Maximum dimension"}],run:(e,t)=>{var i;let n=(i=h(e,"size"))!=null?i:0;return f(L([D(e,t),g("Indication size",c(n),`≤ ${d(3,"1/8")}`,n<=3+r,"API 1104, 9.6.2.6")]))}},{id:"ut-vr",name:"Volumetric root",shape:"concave",short:"Size and total length at the root",needs:["weld"],fields:[M,{key:"size",kind:"len",label:"Maximum dimension"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld",optional:!0}],run:(e,t)=>{var l;let n=(l=h(e,"size"))!=null?l:0,i=h(e,"agg"),a=Math.min(6,t.t);return f(L([D(e,t),g("Maximum dimension",c(n),`≤ ${d(a)} (6 mm or the wall, whichever is less)`,n<=a+r,"API 1104, 9.6.2.7(a)"),i===void 0?null:g("Total in 300 mm",c(i),`≤ ${d(13,"1/2")}`,i<=13+r,"API 1104, 9.6.2.7(b)")]))}},{id:"ut-accumulation",name:"Accumulation",shape:"mixed",short:"Every relevant indication added together",needs:["weld"],fields:[M,{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var a;let n=(a=h(e,"agg"))!=null?a:0,i=.08*t.weld;return f(L([D(e,t),g("Total in 300 mm",c(n),`≤ ${d(50,"2")}`,n<=50+r,"API 1104, 9.6.2.8(a)"),g("Total against weld length",c(n),`≤ ${d(i)} (8% of ${w(t.weld)} mm)`,n<=i+r,"API 1104, 9.6.2.8(b)")]))}}],K={b313:Me,v8:[],api:Se},z={b313:[ae,le,se,oe,re,ce,de,he],v8:[ue,me,ge,pe,fe,be],api:[ye,ve,ke,we,$e,Ae,Ie,Te,xe,Le,Ce,Pe,De]},_=e=>{let t=h(e,"agg"),n=h(e,"len");return t!==void 0&&n!==void 0&&t<n?"The total cannot be shorter than the longest single indication.":null},Ee={"b313:linear":{needs:["weld"],validate:_},"b313:undercut":{needs:["weld"]},"api:ip":{needs:["weld"],validate:_},"api:if":{needs:["weld"],validate:_},"api:ifd":{needs:["weld"],validate:_},"api:hb":{needs:["weld"],validate:_},"api:undercut":{needs:["weld"]},"api:accumulation":{needs:["weld"]},"api:slag":{needs:["weld","od"]}};for(let e of Object.keys(z))for(let t of z[e]){let n=Ee[`${e}:${t.id}`];n!=null&&n.needs&&(t.needs=n.needs),n!=null&&n.validate&&(t.validate=n.validate)}var E={b313:{name:"ASME B31.3",edition:"Process piping, 2022 table, 2024 numbering",scope:"Girth, miter and branch connection groove welds. Table 341.3.2-1 was numbered 341.3.2 before the 2024 edition."},v8:{name:"ASME VIII-1",edition:"Pressure vessels, full radiography",scope:"UW-51 and Mandatory Appendix 4. Spot radiography under UW-52 has its own, looser limits and is not covered here."},api:{name:"API 1104",edition:"Pipeline welding, 22nd edition 2021",scope:"Section 9.3 radiographic acceptance, with 9.7 and Table 8 for undercut depth. Federal pipeline rules may still name the 21st edition."}};var C="#4d3533",B="rgba(77,53,51,0.14)",A="#d21f2c",je={dot:`<circle cx="80" cy="48" r="6" fill="${A}" fill-opacity="0.9"/>`,dots:`<circle cx="56" cy="42" r="4" fill="${A}" fill-opacity="0.85"/><circle cx="78" cy="53" r="5.5" fill="${A}" fill-opacity="0.9"/><circle cx="99" cy="40" r="3.5" fill="${A}" fill-opacity="0.8"/><circle cx="112" cy="55" r="4" fill="${A}" fill-opacity="0.85"/>`,aligned:`<circle cx="58" cy="48" r="3.5" fill="${A}"/><circle cx="74" cy="48" r="3.5" fill="${A}"/><circle cx="90" cy="48" r="3.5" fill="${A}"/><circle cx="106" cy="48" r="3.5" fill="${A}"/>`,lens:`<ellipse cx="80" cy="46" rx="30" ry="4.5" fill="${A}" transform="rotate(-4 80 46)"/>`,crack:`<polyline points="66,29 73,38 68,44 78,50 72,57 82,63 78,68" fill="none" stroke="${A}" stroke-width="2.6" stroke-linejoin="round"/>`,centreLine:`<rect x="42" y="46" width="76" height="4" rx="2" fill="${A}"/>`,edgeLine:`<rect x="44" y="34" width="70" height="3" rx="1.5" fill="${A}"/>`,toe:`<rect x="36" y="29" width="42" height="3" rx="1.5" fill="${A}"/><rect x="92" y="29" width="34" height="3" rx="1.5" fill="${A}"/>`,concave:`<rect x="44" y="42" width="72" height="12" rx="6" fill="${A}" fill-opacity="0.28"/><rect x="44" y="50" width="72" height="3" rx="1.5" fill="${A}" fill-opacity="0.75"/>`,hole:`<ellipse cx="80" cy="50" rx="9" ry="7" fill="${A}"/><ellipse cx="80" cy="50" rx="4" ry="3" fill="#efe9e5"/>`,hollow:`<rect x="58" y="46" width="44" height="7" rx="3.5" fill="${A}"/><rect x="63" y="48" width="34" height="3" rx="1.5" fill="#efe9e5"/>`,step:`<rect x="36" y="30" width="44" height="3" rx="1.5" fill="${A}"/><rect x="80" y="36" width="44" height="3" rx="1.5" fill="${A}"/>`,mixed:`<circle cx="58" cy="42" r="3.5" fill="${A}"/><rect x="70" y="47" width="22" height="3" rx="1.5" fill="${A}"/><circle cx="104" cy="52" r="4" fill="${A}"/>`};function Re(e){let t=e==="centreLine"||e==="edgeLine"||e==="toe"||e==="concave"||e==="lens"||e==="crack"||e==="step",n=t?44:66,i=t?116:94,a=84,l=(y,b,v)=>`
       <line x1="${y}" y1="${v}" x2="${b}" y2="${v}" stroke="${C}" stroke-width="1"/>
@@ -440,32 +495,63 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
   const q=s=>document.querySelector(s);
   const sb=window.supabase.createClient(URL_,KEY);
   const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let me=null, isAdmin=false;
+  let me=null,isAdmin=false;
 
-  function unlock(session){
-    document.body.classList.remove('locked');
-    q('#bar').hidden=false;
-    q('#bar-who').textContent=session.user.email;
-    loadRole(session);
-  }
-  function lock(){
-    document.body.classList.add('locked');
-    q('#bar').hidden=true; q('#admin').hidden=true; q('#btn-admin').hidden=true;
-    q('#si-pass').value=''; q('#si-msg').textContent='';
+  function hidePanels(){
+    q('#bar').hidden=true;
+    q('#admin').hidden=true;
+    q('#pwpanel').hidden=true;
+    q('#btn-admin').hidden=true;
     me=null; isAdmin=false;
   }
-  async function loadRole(session){
-    me=session.user;
-    const {data,error}=await sb.from('members').select('role').eq('id',me.id).maybeSingle();
-    if(!error && !data){
-      await sb.auth.signOut();
-      lock();
-      q('#si-msg').textContent='That account is not on the list any more.';
-      return;
-    }
-    isAdmin=!error && data && data.role==='admin';
-    q('#btn-admin').hidden=!isAdmin;
+  function lock(msg){
+    hidePanels();
+    document.body.classList.add('locked');
+    document.body.classList.remove('waiting');
+    q('#si-pass').value='';
+    q('#si-msg').textContent=msg||'';
+    q('#su-msg').textContent='';
+    q('#signup-form').hidden=true;
+    q('#signin-form').hidden=false;
   }
+  function showWaiting(email,status){
+    hidePanels();
+    document.body.classList.remove('locked');
+    document.body.classList.add('waiting');
+    q('#wait-title').textContent = status==='revoked' ? 'Access removed' : 'Waiting for approval';
+    q('#wait-sub').innerHTML = status==='revoked'
+      ? '<b>'+esc(email)+'</b> no longer has access to the calculator. Ask the admin to approve it again.'
+      : 'Your account <b>'+esc(email)+'</b> is waiting for the admin to approve it.';
+    q('#wait-msg').textContent = status==='revoked' ? '' : 'You can close this page and come back later; the session is kept on this device.';
+  }
+  async function memberState(session){
+    const {data,error}=await sb.from('members').select('role,status').eq('id',session.user.id).maybeSingle();
+    if(error) return {state:'error',message:error.message};
+    if(!data) return {state:'missing'};
+    isAdmin = data.role==='admin' && data.status==='approved';
+    return {state: data.status==='approved' ? 'approved' : (data.status||'pending')};
+  }
+  async function enter(session){
+    const st=await memberState(session);
+    if(st.state==='missing'){ await sb.auth.signOut(); lock('That account is not on the list any more.'); return; }
+    if(st.state==='error'){ await sb.auth.signOut(); lock('Could not read this account: '+st.message); return; }
+    if(st.state!=='approved'){ showWaiting(session.user.email,st.state); return; }
+    me=session.user;
+    document.body.classList.remove('locked');
+    document.body.classList.remove('waiting');
+    q('#bar').hidden=false;
+    q('#bar-who').textContent=session.user.email;
+    q('#btn-admin').hidden=!isAdmin;
+    if(isAdmin) pendingCount();
+  }
+  function signupMessage(error){
+    const m=(error&&error.message)||'Could not create the account.';
+    if(/already|registered|exists/i.test(m)) return 'That email already has an account. Sign in instead.';
+    if(/signup|not allowed|disabled/i.test(m)) return 'Sign-up is closed right now.';
+    if(/password/i.test(m)) return m;
+    return m;
+  }
+
   q('#signin-form').addEventListener('submit',async e=>{
     e.preventDefault();
     const btn=q('#si-btn'), msg=q('#si-msg');
@@ -475,14 +561,76 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
     btn.disabled=true; btn.textContent='Signing in...';
     const {data,error}=await sb.auth.signInWithPassword({email,password:pass});
     btn.disabled=false; btn.textContent='Sign in';
-    if(error){msg.textContent=error.message==='Invalid login credentials'?'Email or password is not right.':error.message;return}
-    unlock(data.session);
+    if(error){
+      const m=error.message||'';
+      msg.textContent=/banned/i.test(m)?'This account is blocked. Ask the admin to approve it again.'
+        :(/invalid/i.test(m)?'Email or password is not right.':m);
+      return;
+    }
+    await enter(data.session);
   });
+  q('#to-signup').addEventListener('click',()=>{
+    q('#signin-form').hidden=true;
+    q('#signup-form').hidden=false;
+    q('#si-msg').textContent='';
+    q('#su-email').focus();
+  });
+  q('#to-signin').addEventListener('click',()=>{
+    q('#signup-form').hidden=true;
+    q('#signin-form').hidden=false;
+    q('#su-msg').textContent='';
+    q('#si-email').focus();
+  });
+  q('#signup-form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const btn=q('#su-btn'), msg=q('#su-msg');
+    const email=q('#su-email').value.trim(), p1=q('#su-pass').value, p2=q('#su-pass2').value;
+    msg.textContent='';
+    if(!email){msg.textContent='Enter your email.';return}
+    if(p1.length<8){msg.textContent='Use at least 8 characters for the password.';return}
+    if(p1!==p2){msg.textContent='The two passwords are not the same.';return}
+    btn.disabled=true; btn.textContent='Creating...';
+    const {data,error}=await sb.auth.signUp({email,password:p1});
+    btn.disabled=false; btn.textContent='Create account';
+    if(error){msg.textContent=signupMessage(error);return}
+    if(!data||!data.session){msg.textContent='Account created. Sign in once the admin has approved it.';return}
+    q('#su-pass').value=''; q('#su-pass2').value='';
+    await enter(data.session);
+  });
+  q('#wait-check').addEventListener('click',async()=>{
+    const btn=q('#wait-check');
+    btn.disabled=true; btn.textContent='Checking...';
+    const {data}=await sb.auth.getSession();
+    btn.disabled=false; btn.textContent='Check again';
+    if(!data||!data.session){lock();return}
+    await enter(data.session);
+  });
+  q('#wait-out').addEventListener('click',async()=>{await sb.auth.signOut();lock();});
   q('#btn-out').addEventListener('click',async()=>{await sb.auth.signOut();lock();});
+  q('#btn-pw').addEventListener('click',()=>{
+    const p=q('#pwpanel');
+    p.hidden=!p.hidden;
+    if(!p.hidden){ q('#pw-msg').textContent=''; q('#pw-new').value=''; q('#pw-new2').value=''; q('#pw-new').focus(); }
+  });
+  q('#pw-form').addEventListener('submit',async e=>{
+    e.preventDefault();
+    const msg=q('#pw-msg'), btn=q('#pw-save');
+    const p1=q('#pw-new').value, p2=q('#pw-new2').value;
+    msg.className='admin-msg';
+    if(p1.length<8){msg.className='admin-msg bad';msg.textContent='Use at least 8 characters.';return}
+    if(p1!==p2){msg.className='admin-msg bad';msg.textContent='The two passwords are not the same.';return}
+    btn.disabled=true; btn.textContent='Saving...';
+    const {error}=await sb.auth.updateUser({password:p1});
+    btn.disabled=false; btn.textContent='Change password';
+    if(error){msg.className='admin-msg bad';msg.textContent=error.message;return}
+    q('#pw-new').value=''; q('#pw-new2').value='';
+    msg.textContent='Password changed. Use the new one the next time you sign in.';
+  });
   q('#btn-admin').addEventListener('click',async()=>{
     const a=q('#admin'); a.hidden=!a.hidden;
     if(!a.hidden) await renderAdmin();
   });
+
   function genPw(){
     const A='abcdefghijkmnopqrstuvwxyz',B='ABCDEFGHJKLMNPQRSTUVWXYZ',D='23456789',S='!@#$%*-_';
     const all=A+B+D+S, buf=new Uint32Array(14); crypto.getRandomValues(buf);
@@ -490,10 +638,16 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
     for(let i=4;i<14;i++) out+=all[buf[i]%all.length];
     return out;
   }
+  async function pendingCount(){
+    const b=q('#btn-admin');
+    const {count}=await sb.from('members').select('id',{count:'exact',head:true}).eq('status','pending');
+    b.textContent = count ? 'Accounts ('+count+')' : 'Accounts';
+  }
   async function renderAdmin(){
     const a=q('#admin');
     a.innerHTML=`<div class="admin-card">
       <h2>Accounts</h2>
+      <p class="admin-msg">Anyone can create an account from the sign-in page. They stay locked out until you approve them here.</p>
       <div class="admin-row">
         <input id="nu-email" type="email" placeholder="new user email" autocomplete="off" spellcheck="false">
         <button type="button" id="nu-add">Add user</button>
@@ -510,22 +664,42 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
       const {error}=await sb.rpc('admin_create_member',{p_email:email,p_password:pw});
       q('#nu-add').disabled=false;
       if(error){msg.className='admin-msg bad';msg.textContent=error.message;return}
-      msg.className='admin-msg';msg.textContent='Account created. Give them this password, it is shown once:';
+      msg.className='admin-msg';msg.textContent='Account created and approved. Give them this password, it is shown once:';
       box.innerHTML=`<div class="pw">${esc(email)} &nbsp;/&nbsp; <b>${esc(pw)}</b></div>`;
       q('#nu-email').value='';
       await listMembers();
     });
     await listMembers();
   }
+  async function setStatus(id,to,email){
+    if(to==='revoked' && !confirm('Revoke access for '+email+'?\n\nThey are signed out and cannot sign in again until you approve them.')) return;
+    const msg=q('#nu-msg');
+    const {error}=await sb.rpc('admin_set_status',{p_id:id,p_status:to});
+    if(error){msg.className='admin-msg bad';msg.textContent=error.message;return}
+    msg.className='admin-msg';
+    msg.textContent = to==='approved' ? email+' approved. They can use the calculator now.' : email+' access revoked.';
+    await listMembers();
+    pendingCount();
+  }
   async function listMembers(){
     const box=q('#mem-list'); if(!box) return;
-    const {data,error}=await sb.from('members').select('id,email,role,created_at').order('created_at');
+    const {data,error}=await sb.from('members').select('id,email,role,status,created_at');
     if(error){box.innerHTML=`<p class="admin-msg bad">${esc(error.message)}</p>`;return}
-    box.innerHTML=`<table class="mem"><thead><tr><th>Email</th><th>Role</th><th></th></tr></thead><tbody>
-      ${data.map(m=>`<tr><td>${esc(m.email)}</td><td>${esc(m.role)}</td><td class="acts">
+    const rank={pending:0,approved:1,revoked:2};
+    data.sort((a,b)=>(rank[a.status]==null?3:rank[a.status])-(rank[b.status]==null?3:rank[b.status]) || String(a.created_at).localeCompare(String(b.created_at)));
+    box.innerHTML=`<table class="mem"><thead><tr><th>Email</th><th>Access</th><th></th></tr></thead><tbody>
+      ${data.map(m=>`<tr><td>${esc(m.email)}${m.role==='admin'?' <span class="tag">admin</span>':''}</td>
+        <td><span class="st st-${esc(m.status)}">${esc(m.status)}</span></td>
+        <td class="acts">
+        ${(m.id===me.id||m.role==='admin')?'':(m.status==='approved'
+          ? `<button type="button" data-set="${esc(m.id)}" data-to="revoked" data-email="${esc(m.email)}">Revoke</button>`
+          : `<button type="button" data-set="${esc(m.id)}" data-to="approved" data-email="${esc(m.email)}">Approve</button>`)}
         <button type="button" data-reset="${esc(m.id)}" data-email="${esc(m.email)}">New password</button>
         ${m.id===me.id?'':`<button type="button" data-remove="${esc(m.id)}" data-email="${esc(m.email)}">Remove</button>`}
       </td></tr>`).join('')}</tbody></table>`;
+    box.querySelectorAll('[data-set]').forEach(b=>b.addEventListener('click',async()=>{
+      await setStatus(b.dataset.set,b.dataset.to,b.dataset.email);
+    }));
     box.querySelectorAll('[data-reset]').forEach(b=>b.addEventListener('click',async()=>{
       const pw=genPw();
       const {error}=await sb.rpc('admin_set_password',{p_id:b.dataset.reset,p_password:pw});
@@ -541,11 +715,25 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
       if(error){msg.className='admin-msg bad';msg.textContent=error.message;return}
       msg.className='admin-msg';msg.textContent=b.dataset.email+' removed.';
       await listMembers();
+      pendingCount();
     }));
   }
+  document.addEventListener('visibilitychange',async()=>{
+    if(document.visibilityState!=='visible') return;
+    if(document.body.classList.contains('locked')) return;
+    if(document.body.classList.contains('waiting')) return;
+    if(!me) return;
+    const {data}=await sb.auth.getSession();
+    if(!data||!data.session){lock();return}
+    const st=await memberState(data.session);
+    if(st.state!=='approved'){
+      await sb.auth.signOut();
+      lock(st.state==='missing'?'That account is not on the list any more.':'Access to this account was removed.');
+    }
+  });
   (async()=>{
     const {data}=await sb.auth.getSession();
-    if(data && data.session) unlock(data.session); else lock();
+    if(data && data.session) await enter(data.session); else lock();
     sb.auth.onAuthStateChange((ev,session)=>{ if(ev==='SIGNED_OUT'||!session) lock(); });
   })();
 })();
