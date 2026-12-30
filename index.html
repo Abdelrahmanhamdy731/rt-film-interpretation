@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RT film interpretation — accept or reject by code</title>
+<meta name="description" content="Enter the size of an indication from a radiograph and get the accept or reject status under ASME B31.3, ASME VIII-1 or API 1104, with the clause it comes from.">
+<meta name="theme-color" content="#fdfcfa">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234d3533'/%3E%3Crect x='6' y='13' width='20' height='6' rx='3' fill='%23fdfcfa'/%3E%3Ccircle cx='16' cy='16' r='2' fill='%23c81e2b'/%3E%3C/svg%3E">
+<style>
+:root {
+    --ink: #4d3533;
+    --ink-2: rgba(77, 53, 51, 0.68);
+    --ink-3: rgba(77, 53, 51, 0.48);
+    --hair: rgba(77, 53, 51, 0.13);
+    --page: #fdfcfa;
+    --raised: #f6f2ef;
+    --teal: #73a89a;
+    --teal-ink: #35705f;
+    --red: #c81e2b;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+#app { max-width: 920px; margin: 0 auto; padding: 28px 18px 56px; }
+@media (min-width: 760px) { #app { padding: 48px 40px 80px; } }
+
+.head { margin-bottom: 8px; }
+h1 {
+    font-size: 30px;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    font-weight: 650;
+    margin: 0 0 10px;
+}
+@media (min-width: 760px) { h1 { font-size: 40px; } }
+
+.fact {
+    font-size: 11.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    margin: 0 0 12px;
+}
+.intro { font-size: 16.5px; color: rgba(77, 53, 51, 0.8); max-width: 60ch; margin: 0; }
+
+.block { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--hair); }
+h2 {
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    font-weight: 650;
+    margin: 0 0 12px;
+}
+.meta { font-size: 13px; color: var(--ink-3); margin: -4px 0 12px; }
+
+.seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.seg button {
+    appearance: none;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid rgba(77, 53, 51, 0.18);
+    border-radius: 8px;
+    padding: 9px 13px;
+    min-height: 44px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.seg.small button { font-size: 13px; padding: 7px 12px; min-height: 40px; }
+.seg button:hover { border-color: rgba(77, 53, 51, 0.4); }
+.seg button[aria-pressed="true"] {
+    background: rgba(115, 168, 154, 0.16);
+    border-color: var(--teal);
+    color: var(--teal-ink);
+    box-shadow: inset 0 0 0 1px var(--teal);
+}
+button:focus-visible, input:focus-visible { outline: 2px solid #2f2a29; outline-offset: 2px; }
+
+.row2 { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; margin-bottom: 4px; }
+.row2-cell .jf-label { display: block; margin-bottom: 6px; }
+
+.joint { display: grid; gap: 16px; margin-top: 6px; }
+@media (min-width: 720px) { .joint { grid-template-columns: repeat(3, 1fr); } }
+
+.jf, .field { display: block; min-width: 0; }
+.jf-label, .f-label {
+    display: block;
+    font-size: 11.5px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+.f-label em { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--ink-3); font-weight: 400; font-size: 11px; }
+
+.jf-input, .f-input {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(77, 53, 51, 0.2);
+    border-radius: 8px;
+    background: #fff;
+    padding: 0 12px;
+}
+.jf-input:focus-within, .f-input:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(115, 168, 154, 0.2); }
+.jf-input input, .f-input input {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 17px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    padding: 11px 0;
+    width: 100%;
+    min-width: 0;
+    outline: none;
+}
+.suffix { font-size: 12px; color: var(--ink-3); flex: none; }
+.jf-hint, .f-hint { display: block; font-size: 12px; color: var(--ink-3); margin-top: 5px; line-height: 1.4; }
+
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 620px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.card {
+    appearance: none;
+    font: inherit;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 9px;
+    background: #fff;
+    border: 1px solid rgba(77, 53, 51, 0.14);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+}
+.card:hover { border-color: rgba(77, 53, 51, 0.4); }
+.card[aria-pressed="true"] { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); background: rgba(115, 168, 154, 0.07); }
+.card-svg { display: block; }
+.card-svg svg { display: block; width: 100%; height: auto; border-radius: 4px; }
+.card-name { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.card-short { font-size: 11.5px; color: var(--ink-3); line-height: 1.35; }
+
+.verdict { border-radius: 12px; padding: 16px 18px; border: 1px solid var(--hair); background: #fff; }
+.v-reject { background: rgba(200, 30, 43, 0.05); border-color: rgba(200, 30, 43, 0.3); }
+.v-accept { background: rgba(115, 168, 154, 0.12); border-color: rgba(115, 168, 154, 0.5); }
+.v-check { background: var(--raised); border-color: rgba(77, 53, 51, 0.2); }
+.v-idle { background: #fbfaf8; }
+.v-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #fff;
+    background: rgba(77, 53, 51, 0.6);
+    padding: 4px 9px;
+    border-radius: 5px;
+}
+.v-reject .badge { background: var(--red); }
+.v-accept .badge { background: var(--teal-ink); }
+.v-check .badge { background: var(--ink); }
+.v-code { font-size: 12px; color: var(--ink-2); letter-spacing: 0.02em; }
+.headline { font-size: 21px; font-weight: 620; line-height: 1.25; letter-spacing: -0.012em; margin: 10px 0 4px; }
+@media (min-width: 760px) { .headline { font-size: 24px; } }
+.clause { font-size: 12px; color: var(--ink-2); margin: 0; }
+
+.panel { display: grid; gap: 18px; margin-top: 18px; }
+@media (min-width: 720px) { .panel { grid-template-columns: 270px minmax(0, 1fr); gap: 26px; } }
+.big-svg svg { display: block; width: 100%; height: auto; border-radius: 6px; }
+.shape-cap { font-size: 12.5px; color: var(--ink-2); margin: 8px 0 0; }
+.shape-cap strong { display: block; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
+
+.fields { display: grid; gap: 14px; }
+
+.checks { margin-top: 20px; border-top: 1px solid var(--hair); }
+.check {
+    display: grid;
+    gap: 4px;
+    padding: 12px 0 12px 12px;
+    border-bottom: 1px solid var(--hair);
+    border-left: 3px solid transparent;
+}
+.check.ok { border-left-color: rgba(115, 168, 154, 0.85); }
+.check.no { border-left-color: var(--red); }
+@media (min-width: 640px) {
+    .check { grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 18px; }
+}
+.c-measure { font-size: 14px; font-weight: 600; }
+.c-clause { display: block; font-size: 11px; color: var(--ink-3); letter-spacing: 0.01em; }
+.c-note { display: block; font-size: 12px; color: var(--ink-2); margin-top: 5px; max-width: 46ch; }
+.c-vals { font-variant-numeric: tabular-nums; }
+.c-value { font-size: 15px; font-weight: 600; }
+.c-vs { display: block; font-size: 12px; color: var(--ink-2); }
+.c-flag { color: var(--red); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; }
+@media (min-width: 640px) { .c-vs { text-align: right; } }
+
+.filmbox { margin-top: 16px; padding: 14px 16px; background: var(--raised); border-radius: 10px; }
+.film-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); font-weight: 650; }
+.filmbox ul { margin: 8px 0 0; padding-left: 18px; }
+.filmbox li { font-size: 13px; color: var(--ink-2); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+.ghost {
+    appearance: none;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid rgba(77, 53, 51, 0.22);
+    border-radius: 8px;
+    padding: 10px 14px;
+    min-height: 44px;
+    cursor: pointer;
+}
+.ghost:hover { border-color: rgba(77, 53, 51, 0.5); }
+.copied { font-size: 12px; color: var(--teal-ink); }
+.fallback { width: 100%; margin-top: 12px; font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--hair); border-radius: 8px; padding: 10px; background: #fff; }
+
+.sblock { padding: 14px 0; border-bottom: 1px solid var(--hair); }
+.sblock h3 { font-size: 13px; font-weight: 650; margin: 0 0 6px; }
+.srow { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-2); padding: 5px 0; }
+.slim { color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (min-width: 560px) {
+    .srow { flex-direction: row; justify-content: space-between; gap: 18px; padding: 3px 0; }
+    .slim { text-align: right; }
+}
+
+.notes ul { margin: 0; padding-left: 18px; }
+.notes li { font-size: 14px; color: var(--ink-2); margin-bottom: 8px; }
+.fine { font-size: 12px; color: var(--ink-3); margin-top: 14px; line-height: 1.55; }
+.foot { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: 12px; color: var(--ink-3); }
+
+@media print {
+    .seg, .grid, .actions, .row2 { display: none; }
+    #app { max-width: none; padding: 0; }
+    .block { break-inside: avoid; }
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(()=>{function y(e){if(!Number.isFinite(e))return"—";let t=Math.abs(e),i=t>=100?0:t>=10?1:2,n=e.toFixed(i);return n.indexOf(".")>=0&&(n=n.replace(/0+$/,"").replace(/\.$/,"")),n}var r=e=>`${y(e)} mm`,c=(e,t)=>`${y(e)} mm${t?` (${t} in.)`:""}`,h=(e,t)=>{let i=e[t];return typeof i=="number"&&Number.isFinite(i)?i:void 0},v=(e,t,i,n,a,s)=>({measure:e,value:t,limit:i,pass:n,clause:a,note:s}),O=e=>e.filter(t=>t!==null);function g(e,t=[],i){let n=e.find(a=>!a.pass);return n?{verdict:"reject",headline:i!=null?i:`Over the limit on ${n.measure.toLowerCase()}`,checks:e,film:t}:t.length?{verdict:"check",headline:"Within the size limits, one step left on the film",checks:e,film:t}:{verdict:"accept",headline:"Every applicable limit is met",checks:e,film:t}}var G={id:"crack",name:"Crack",shape:"crack",short:"Any crack in the weld or heat-affected zone",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0,hint:"For the record; any length rejects."}],run:(e,t)=>g([v("Crack",h(e,"len")?r(h(e,"len")):"present","none permitted",!1,t.service==="severe"?"Table 341.3.2-1, criterion A (severe cyclic)":"Table 341.3.2-1, criterion A")],[],"A crack rejects the weld at any size")},J={id:"lof",name:"Incomplete fusion",shape:"edgeLine",short:"Lack of fusion along a side wall or between passes",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0,hint:"For the record; any length rejects."}],run:(e,t)=>g([v("Incomplete fusion",h(e,"len")?r(h(e,"len")):"present","none permitted",!1,"Table 341.3.2-1, criterion A","Incomplete fusion is not permitted on external surfaces either.")],[],"Incomplete fusion rejects the weld at any size")},Y={id:"ip",name:"Incomplete penetration",shape:"centreLine",short:"Dark line along the root, one wall not reached",fields:[{key:"len",kind:"len",label:"Longest single indication",optional:!0,hint:"Measured along the weld."},{key:"agg",kind:"len",label:e=>`Total length in the worst ${y(Math.min(150,e.weld))} mm of weld`,hint:"Add every incomplete-penetration line in that length."}],run:(e,t)=>{var a;let i=(a=h(e,"agg"))!=null?a:0;if(t.service==="severe")return g([v("Incomplete penetration",i>0?`${y(i)} mm total`:"present","none permitted",i<=1e-9,"Table 341.3.2-1, criterion A (severe cyclic)")]);let n=Math.min(38,.25*t.weld);return g([v("Total incomplete penetration in the worst 150 mm",r(i),`≤ ${c(n)} (38 mm, or 25% of the weld length if that is less)`,i<=n+1e-9,"Table 341.3.2-1, criterion C","No individual length limit applies to incomplete penetration under this criterion.")])}},Z={id:"rounded",name:"Porosity, rounded slag",shape:"dots",short:"Rounded indications: largest dimension of one",fields:[{key:"size",kind:"len",label:"Largest rounded indication",hint:"Largest dimension of one pore or slag spot, tail included."},{key:"iso",kind:"choice",label:"Distance to the nearest other indication",def:"close",options:[{value:"close",label:"Under 25 mm"},{value:"iso",label:"25 mm or more"}]}],run:(e,t)=>{var p;let i=(p=h(e,"size"))!=null?p:0,n=t.t,a=n<3.2?n/10:n<=6?.4:n<=51?.8:1.6;if(i<=a+1e-9)return{verdict:"accept",headline:"Below the relevance threshold",film:[],checks:[v("Indication size",r(i),`≤ ${c(a)} relevance threshold`,!0,"BPVC VIII-1, Appendix 4, 4-1(b)","An indication this small is not evaluated as a rounded indication.")]};let s=Math.min(n/4,4),o=n>51?10:Math.min(n/3,6),d=t.service==="normal"&&n>6?1.5:1,f=(e.iso==="iso"?o:s)*d;return g([v("Largest rounded indication",r(i),`≤ ${c(f)}${d>1?" (Appendix 4 size × 1.5)":""}`,i<=f+1e-9,t.service==="severe"?"Table 341.3.2-1, criterion D → Appendix 4":"Table 341.3.2-1, criterion E → Appendix 4",d>1?"Walls over 6 mm in Normal and Category M service take 1.5 × the Appendix 4 limit.":void 0)],["Compare the spread with the Appendix 4 chart for this wall thickness (Figs. 4-3 to 4-8). Aligned and clustered indications have their own limits."])}},Q={id:"linear",name:"Slag or linear indication",shape:"lens",short:"Length and width of one elongated indication",fields:[{key:"len",kind:"len",label:"Longest single indication",hint:"Longest dimension; a broken slag line counts as one."},{key:"wid",kind:"len",label:"Width of that indication",hint:"Across the indication, not across the weld."},{key:"agg",kind:"len",label:e=>e.service==="severe"?`Total length in any ${y(12*e.t)} mm of weld`:`Total length in the worst ${y(Math.min(150,e.weld))} mm of weld`}],run:(e,t)=>{var d,f,p;let i=(d=h(e,"len"))!=null?d:0,n=(f=h(e,"wid"))!=null?f:0,a=(p=h(e,"agg"))!=null?p:0,s=t.t;if(t.service==="severe")return g([v("Individual length",r(i),`≤ ${c(s/3)} (Tw/3)`,i<=s/3+1e-9,"Table 341.3.2-1, criterion F"),v("Individual width",r(n),`≤ ${c(Math.min(2.5,s/3))} (2.5 mm and Tw/3)`,n<=Math.min(2.5,s/3)+1e-9,"Table 341.3.2-1, criterion F"),v("Total length",r(a),`≤ ${c(s)} (Tw in any 12Tw)`,a<=s+1e-9,"Table 341.3.2-1, criterion F")]);let o=Math.min(4*s,.08*t.weld);return g([v("Individual length",r(i),`≤ ${c(2*s)} (2Tw)`,i<=2*s+1e-9,"Table 341.3.2-1, criterion G"),v("Individual width",r(n),`≤ ${c(Math.min(3,s/2))} (3 mm and Tw/2)`,n<=Math.min(3,s/2)+1e-9,"Table 341.3.2-1, criterion G"),v("Total length",r(a),`≤ ${c(o)} (4Tw, or 8% of the weld length if that is less)`,a<=o+1e-9,"Table 341.3.2-1, criterion G")])}},X={id:"undercut",name:"Undercut",shape:"toe",short:"Depth by gauge, length along the weld",fields:[{key:"depth",kind:"len",label:"Depth",hint:"Measured with a gauge or by mechanical means, not from film density."},{key:"agg",kind:"len",label:e=>`Total length in the worst ${y(Math.min(150,e.weld))} mm of weld`,hint:"Internal and external undercut added together."}],run:(e,t)=>{var o,d;let i=(o=h(e,"depth"))!=null?o:0,n=(d=h(e,"agg"))!=null?d:0;if(t.service==="severe")return g([v("Undercut",i>0||n>0?`${y(i)} mm deep, ${y(n)} mm long`:"present","none permitted",i<=1e-9&&n<=1e-9,"Table 341.3.2-1, criterion A (severe cyclic)")]);let a=Math.min(1,t.t/4),s=Math.min(38,.25*t.weld);return g([v("Depth",r(i),`≤ ${c(a)} (1 mm and Tw/4)`,i<=a+1e-9,"Table 341.3.2-1, criterion H","Depth is judged by visual or mechanical measurement."),v("Total length",r(n),`≤ ${c(s)} (38 mm, or 25% of the weld length if that is less)`,n<=s+1e-9,"Table 341.3.2-1, criterion H")])}},ee={id:"concavity",name:"Concave root, burn-through",shape:"concave",short:"Density against the parent metal, total thickness",fields:[{key:"darker",kind:"choice",label:"Density through the area",def:"no",options:[{value:"no",label:"Not darker than parent"},{value:"yes",label:"Darker than parent"}]},{key:"tot",kind:"len",label:"Total joint thickness through the area, reinforcement included",optional:!0}],run:(e,t)=>{let i=e.darker==="yes",n=h(e,"tot"),a=[v("Image density",i?"darker than the adjacent parent metal":"not darker than the adjacent parent metal","not darker",!i,"Table 341.3.2-1, criterion K, note 5","A density darker than the adjacent base metal is cause for rejection.")];return n!==void 0&&a.push(v("Total joint thickness",r(n),`≥ ${r(t.t)} (Tw)`,n>=t.t-1e-9,"Table 341.3.2-1, criterion K")),g(a)}},te={id:"reinforcement",name:"Reinforcement height",shape:"mixed",short:"Cap or root height above the surface",fields:[{key:"h",kind:"len",label:"Height in any plane through the weld",hint:"Each side is measured from the adjacent component surface."}],run:(e,t)=>{var s;let i=(s=h(e,"h"))!=null?s:0,n=t.t,a=n<=6?1.5:n<=13?3:n<=25?4:5;return g([v("Height of face or root reinforcement",r(i),`≤ ${c(a)} for Tw ${y(n)} mm`,i<=a+1e-9,"Table 341.3.2-1, criterion L","Weld metal has to merge smoothly into the component surfaces.")])}},ne={id:"crack",name:"Crack",shape:"crack",short:"Any crack, any length",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0}],run:e=>g([v("Crack",h(e,"len")?r(h(e,"len")):"present","none permitted",!1,"UW-51(b)(1)")],[],"A crack rejects the joint at any size")},ie={id:"lof",name:"Incomplete fusion",shape:"edgeLine",short:"Zone of fusion not achieved",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0}],run:e=>g([v("Incomplete fusion",h(e,"len")?r(h(e,"len")):"present","none permitted",!1,"UW-51(b)(1)")],[],"Incomplete fusion rejects the joint at any size")},ae={id:"ip",name:"Incomplete penetration",shape:"centreLine",short:"Root not fused through the wall",fields:[{key:"len",kind:"len",label:"Length on the film",optional:!0}],run:e=>g([v("Incomplete penetration",h(e,"len")?r(h(e,"len")):"present","none permitted",!1,"UW-51(b)(1)")],[],"Incomplete penetration rejects the joint at any size")},se={id:"elongated",name:"Slag, elongated indication",shape:"lens",short:"Length of one elongated indication",fields:[{key:"len",kind:"len",label:"Length of the indication",hint:"Longest dimension on the film."}],run:(e,t)=>{var o;let i=(o=h(e,"len"))!=null?o:0,n=t.t,a=n<=19?6:n<=57?n/3:19,s=n<=19?"6 mm for t up to 19 mm":n<=57?"t/3 for t 19 to 57 mm":"19 mm above t = 57 mm";return g([v("Elongated indication length",r(i),`≤ ${c(a)} (${s})`,i<=a+1e-9,"UW-51(b)(2)")])}},le={id:"aligned",name:"Aligned indications",shape:"aligned",short:"Total length of a line of indications",fields:[{key:"agg",kind:"len",label:"Total length of the aligned indications"},{key:"span",kind:"len",label:"Length of weld they occupy"},{key:"longest",kind:"len",label:"Longest indication in the group"},{key:"gap",kind:"len",label:"Largest gap between two of them",optional:!0}],run:(e,t)=>{var k,$,w;let i=(k=h(e,"agg"))!=null?k:0,n=($=h(e,"span"))!=null?$:0,a=(w=h(e,"longest"))!=null?w:0,s=h(e,"gap"),o=t.t,d=n<=12*o+1e-9,f=s!==void 0&&a>0&&s>6*a+1e-9,p=!d||i<=o+1e-9||f;return g([v("Aggregate length of aligned indications",`${y(i)} mm in ${y(n)} mm`,`≤ ${y(o)} mm within 12t (${y(12*o)} mm)`,p,"UW-51(b)(3)",f?"Accepted because the gaps between successive indications exceed 6L.":void 0)])}},oe={id:"rounded",name:"Porosity, rounded indication",shape:"dots",short:"Largest pore, alignment and cluster length",fields:[{key:"size",kind:"len",label:"Largest rounded indication",hint:"Tail included."},{key:"iso",kind:"choice",label:"Distance to the nearest other indication",def:"close",options:[{value:"close",label:"Under 25 mm"},{value:"iso",label:"25 mm or more"}]},{key:"alignSum",kind:"len",label:"Sum of diameters of aligned rounded indications",optional:!0,hint:"Four or more in a line."},{key:"cluster",kind:"len",label:"Length of the longest cluster",optional:!0}],run:(e,t)=>{var $;let i=($=h(e,"size"))!=null?$:0,n=t.t,a=n<3.2?n/10:n<=6?.4:n<=51?.8:1.6;if(i<=a+1e-9)return{verdict:"accept",headline:"Below the relevance threshold",film:[],checks:[v("Indication size",r(i),`≤ ${c(a)} relevance threshold`,!0,"Appendix 4, 4-1(b)","An indication this small is not evaluated as a rounded indication.")]};let s=Math.min(n/4,4),o=n>51?10:Math.min(n/3,6),d=e.iso==="iso"?o:s,f=h(e,"alignSum"),p=h(e,"cluster"),k=O([v("Largest rounded indication",r(i),`≤ ${c(d)}`,i<=d+1e-9,"Appendix 4, 4-1(c)"),f===void 0?null:v("Sum of aligned diameters",r(f),`≤ ${r(n)} (t in 12t)`,f<=n+1e-9,"Appendix 4, 4-1(d)"),p===void 0?null:v("Longest cluster",r(p),`≤ ${c(Math.min(25,2*n))} (25 mm or 2t)`,p<=Math.min(25,2*n)+1e-9,"Appendix 4, 4-1(h)")]);return g(k,["Compare the random distribution with the Appendix 4 chart for this wall thickness."])}},u=(e,t,i,n,a,s)=>v(e,t,i,n,a,s),re={id:"crack",name:"Crack",shape:"crack",short:"Crater or star crack, or any other crack",fields:[{key:"type",kind:"choice",label:"Crack type",def:"other",options:[{value:"other",label:"Crack in the weld"},{value:"crater",label:"Crater or star crack"}]},{key:"len",kind:"len",label:"Length on the film"}],run:e=>{var n;let t=(n=h(e,"len"))!=null?n:0;return e.type==="crater"?g([u("Crater or star crack",r(t),`≤ ${c(4,"5/32")}`,t<=4+1e-9,"API 1104, 9.3.10(b)")]):g([u("Crack",r(t),"none permitted",!1,"API 1104, 9.3.10(a)","Only crater and star cracks at a bead stop have a length allowance.")],[],"Any crack other than a crater or star crack is a defect")}},ce={id:"ip",name:"Incomplete penetration",shape:"centreLine",short:"Length of the root line",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var s,o;let i=(s=h(e,"len"))!=null?s:0,n=(o=h(e,"agg"))!=null?o:0,a=.08*t.weld;return g([u("Individual length",r(i),`≤ ${c(25,"1")}`,i<=25+1e-9,"API 1104, 9.3.1(a)"),u("Aggregate in 300 mm",r(n),`≤ ${c(25,"1")}`,n<=25+1e-9,"API 1104, 9.3.1(b)"),t.weld<300?u("Aggregate in a weld under 300 mm",r(n),`≤ ${c(a)} (8% of ${y(t.weld)} mm)`,n<=a+1e-9,"API 1104, 9.3.1(c)"):null].filter(Boolean))}},de={id:"ipd",name:"Inadequate penetration, high-low",shape:"step",short:"Root line with a step at the joint",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:e=>{var n,a;let t=(n=h(e,"len"))!=null?n:0,i=(a=h(e,"agg"))!=null?a:0;return g([u("Individual length",r(t),`≤ ${c(50,"2")}`,t<=50+1e-9,"API 1104, 9.3.2(a)"),u("Aggregate in 300 mm",r(i),`≤ ${c(75,"3")}`,i<=75+1e-9,"API 1104, 9.3.2(b)")])}},he={id:"icp",name:"Inadequate cross penetration",shape:"centreLine",short:"Root line that does not cross the joint",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:e=>{var n,a;let t=(n=h(e,"len"))!=null?n:0,i=(a=h(e,"agg"))!=null?a:0;return g([u("Individual length",r(t),`≤ ${c(50,"2")}`,t<=50+1e-9,"API 1104, 9.3.3(a)"),u("Aggregate in 300 mm",r(i),`≤ ${c(50,"2")}`,i<=50+1e-9,"API 1104, 9.3.3(b)")])}},ue={id:"if",name:"Incomplete fusion",shape:"edgeLine",short:"Fusion line at a side wall or between passes",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var s,o;let i=(s=h(e,"len"))!=null?s:0,n=(o=h(e,"agg"))!=null?o:0,a=.08*t.weld;return g([u("Individual length",r(i),`≤ ${c(25,"1")}`,i<=25+1e-9,"API 1104, 9.3.4(a)"),u("Aggregate in 300 mm",r(n),`≤ ${c(25,"1")}`,n<=25+1e-9,"API 1104, 9.3.4(b)"),t.weld<300?u("Aggregate in a weld under 300 mm",r(n),`≤ ${c(a)} (8% of ${y(t.weld)} mm)`,n<=a+1e-9,"API 1104, 9.3.4(c)"):null].filter(Boolean))}},pe={id:"ifd",name:"Incomplete fusion, cold lap",shape:"edgeLine",short:"Cold lap at the fusion face",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length of the indications"}],run:(e,t)=>{var s,o;let i=(s=h(e,"len"))!=null?s:0,n=(o=h(e,"agg"))!=null?o:0,a=.08*t.weld;return g([u("Individual length",r(i),`≤ ${c(50,"2")}`,i<=50+1e-9,"API 1104, 9.3.5(a)"),u("Aggregate in 300 mm",r(n),`≤ ${c(50,"2")}`,n<=50+1e-9,"API 1104, 9.3.5(b)"),u("Aggregate against weld length",r(n),`≤ ${c(a)} (8% of ${y(t.weld)} mm)`,n<=a+1e-9,"API 1104, 9.3.5(c)")])}},ge={id:"ic",name:"Internal concavity",shape:"concave",short:"Root sag, any length, judged by density",fields:[{key:"darker",kind:"choice",label:"Density of the sag against the thinnest parent metal",def:"no",options:[{value:"no",label:"Not darker"},{value:"yes",label:"Darker"}]}],run:e=>{let t=e.darker==="yes";return g([u("Internal concavity",t?"darker than the thinnest parent metal":"not darker","not darker",!t,"API 1104, 9.3.6",t?"Where the area is darker than the thinnest parent metal, it is a defect.":"Any length is acceptable while the density stays within that of the thinnest parent metal.")])}},me={id:"bt",name:"Burn-through",shape:"hole",short:"Thinned area at the root",fields:[{key:"thin",kind:"choice",label:"Is part of the area thinner than the thinnest parent metal?",def:"no",options:[{value:"no",label:"No"},{value:"yes",label:"Yes"}]}],run:e=>{let t=e.thin==="yes";return g([u("Burn-through",t?"area thinner than the thinnest parent metal":"not thinner","not thinner",!t,"API 1104, 9.3.7")])}},fe={id:"slag",name:"Slag inclusion",shape:"lens",short:"Length, width and total of slag lines",fields:[{key:"type",kind:"choice",label:"Type",def:"esi",options:[{value:"esi",label:"Elongated, wagon tracks"},{value:"isi",label:"Isolated, irregular"}]},{key:"len",kind:"len",label:"Longest single indication",optional:!0},{key:"wid",kind:"len",label:"Width of that indication"},{key:"agg",kind:"len",label:"Total length of slag indications in the weld"},{key:"count",kind:"num",label:"Number of indications at the width limit in any 300 mm",optional:!0}],run:(e,t)=>{var k,$,w;let i=e.type!=="isi",n=(k=h(e,"len"))!=null?k:0,a=($=h(e,"wid"))!=null?$:0,s=(w=h(e,"agg"))!=null?w:0,o=h(e,"count"),d=.08*t.weld,f=t.od<60.3,p=[];return f?(i?(p.push(u("Individual length",r(n),`≤ ${c(3*t.t)} (three times the thinner wall)`,n<=3*t.t+1e-9,"API 1104, 9.3.8.3(a)")),p.push(u("Individual width",r(a),`≤ ${c(1.6,"1/16")}`,a<=1.6+1e-9,"API 1104, 9.3.8.3(c)"))):(p.push(u("Total length",r(s),`≤ ${c(2*t.t)} (twice the thinner wall)`,s<=2*t.t+1e-9,"API 1104, 9.3.8.3(d)")),p.push(u("Individual width",r(a),`≤ ${c(t.t/2)} (half the thinner wall)`,a<=t.t/2+1e-9,"API 1104, 9.3.8.3(d)"))),p.push(u("Total against weld length",r(s),`≤ ${c(d)} (8% of ${y(t.weld)} mm)`,s<=d+1e-9,"API 1104, 9.3.8.3(e)"))):(i?(p.push(u("Individual length",r(n),`≤ ${c(50,"2")}`,n<=50+1e-9,"API 1104, 9.3.8.2(a)")),p.push(u("Individual width",r(a),`≤ ${c(1.6,"1/16")}`,a<=1.6+1e-9,"API 1104, 9.3.8.2(d)")),p.push(u("Total in 300 mm",r(s),`≤ ${c(50,"2")}`,s<=50+1e-9,"API 1104, 9.3.8.2(c)"))):(p.push(u("Total in 300 mm",r(s),`≤ ${c(13,"1/2")}`,s<=13+1e-9,"API 1104, 9.3.8.2(e)")),p.push(u("Individual width",r(a),`≤ ${c(3,"1/8")}`,a<=3+1e-9,"API 1104, 9.3.8.2(f)")),p.push(o===void 0?null:u("Count at the width limit in 300 mm",`${y(o)}`,"≤ 4",o<=4+1e-9,"API 1104, 9.3.8.2(g)"))),p.push(u("Total against weld length",r(s),`≤ ${c(d)} (8% of ${y(t.weld)} mm)`,s<=d+1e-9,"API 1104, 9.3.8.2(h)"))),g(O(p),[],i?"Elongated slag: parallel lines count as one indication":void 0)}},ye={id:"porosity",name:"Porosity",shape:"dot",short:"Diameter of the largest pore",fields:[{key:"size",kind:"len",label:"Largest pore, maximum dimension",hint:"A wormhole takes its longest dimension."}],run:(e,t)=>{var a;let i=(a=h(e,"size"))!=null?a:0,n=Math.min(3,.25*t.t);return g([u("Individual pore",r(i),`≤ ${c(n)} (3 mm, or 25% of the wall if that is less)`,i<=n+1e-9,"API 1104, 9.3.9.2(a)")],["Scattered porosity is also judged against the concentration charts, Fig. 20 for walls up to 12.7 mm and Fig. 21 above."])}},ve={id:"hb",name:"Hollow bead",shape:"hollow",short:"Length of the hollow root bead",fields:[{key:"len",kind:"len",label:"Longest single indication"},{key:"agg",kind:"len",label:"Total length in any 300 mm of weld"}],run:(e,t)=>{var s,o;let i=(s=h(e,"len"))!=null?s:0,n=(o=h(e,"agg"))!=null?o:0,a=.08*t.weld;return g([u("Individual length",r(i),`≤ ${c(25,"1")}`,i<=25+1e-9,"API 1104, 9.3.9.3(a)"),u("Aggregate in 300 mm",r(n),`≤ ${c(50,"2")}`,n<=50+1e-9,"API 1104, 9.3.9.3(b)"),u("Aggregate against weld length",r(n),`≤ ${c(a)} (8% of ${y(t.weld)} mm)`,n<=a+1e-9,"API 1104, 9.3.9.3(c)")])}},be={id:"undercut",name:"Undercut",shape:"toe",short:"Depth by gauge, total length",fields:[{key:"how",kind:"choice",label:"How the depth was measured",def:"gauge",options:[{value:"gauge",label:"Gauge, mechanical"},{value:"film",label:"Film only"}]},{key:"depth",kind:"len",label:"Depth",hint:"Mechanical measurement governs over the film when you have both."},{key:"agg",kind:"len",label:"Total length, internal and external together"}],run:(e,t)=>{var f,p;let i=(f=h(e,"depth"))!=null?f:0,n=(p=h(e,"agg"))!=null?p:0,a=Math.min(.8,.125*t.t),s=Math.min(.4,.06*t.t),o=Math.min(50,t.weld/6);if(e.how==="film")return g([u("Total length in any 300 mm",r(n),`≤ ${c(50,"2")}`,n<=50+1e-9,"API 1104, 9.3.11(a)"),u("Total against weld length",r(n),`≤ ${c(t.weld/6)} (one sixth of the weld)`,n<=t.weld/6+1e-9,"API 1104, 9.3.11(b)")],[],"Film shows length only, so the depth tiers of Table 8 need a gauge");let d=[];return i>a+1e-9?d.push(u("Depth",r(i),`≤ ${c(a)} (0.8 mm or 12.5% of the wall, whichever is smaller)`,!1,"API 1104, Table 8")):i>s+1e-9?(d.push(u("Depth",r(i),`≤ ${c(a)} (0.8 mm or 12.5% of the wall, whichever is smaller)`,!0,"API 1104, Table 8")),d.push(u("Length at this depth",r(n),`≤ ${c(o)} (50 mm in 300 mm, or one sixth of the weld)`,n<=o+1e-9,"API 1104, Table 8"))):d.push(u("Depth",r(i),`≤ ${c(s)} (0.4 mm or 6% of the wall, whichever is smaller)`,!0,"API 1104, Table 8","At this depth undercut is acceptable regardless of length.")),g(d)}},ke={id:"accumulation",name:"Accumulation of indications",shape:"mixed",short:"Total length of every indication together",fields:[{key:"agg",kind:"len",label:"Total length in any 300 mm of weld",hint:"Excluding inadequate penetration due to high-low, and undercut."}],run:(e,t)=>{var a;let i=(a=h(e,"agg"))!=null?a:0,n=.08*t.weld;return g([u("Total in 300 mm",r(i),`≤ ${c(50,"2")}`,i<=50+1e-9,"API 1104, 9.3.12(a)"),u("Total against weld length",r(i),`≤ ${c(n)} (8% of ${y(t.weld)} mm)`,i<=n+1e-9,"API 1104, 9.3.12(b)")])}},P={b313:[G,J,Y,Z,Q,X,ee,te],v8:[ne,ie,ae,se,le,oe],api:[re,ce,de,he,ue,pe,ge,me,fe,ye,ve,be,ke]},x={b313:{name:"ASME B31.3",edition:"Process piping, 2024 edition",scope:"Girth, miter and branch connection groove welds. Table 341.3.2-1 was numbered 341.3.2 before the 2024 edition."},v8:{name:"ASME VIII-1",edition:"Pressure vessels, full radiography",scope:"UW-51 and Mandatory Appendix 4. Spot radiography under UW-52 has its own, looser limits and is not covered here."},api:{name:"API 1104",edition:"Pipeline welding, 22nd edition 2021",scope:"Section 9.3 radiographic acceptance, with 9.7 and Table 8 for undercut depth. Federal pipeline rules may still name the 21st edition."}};var A="#4d3533",j="rgba(77,53,51,0.14)",b="#d21f2c",$e={dot:`<circle cx="80" cy="48" r="6" fill="${b}" fill-opacity="0.9"/>`,dots:`<circle cx="56" cy="42" r="4" fill="${b}" fill-opacity="0.85"/><circle cx="78" cy="53" r="5.5" fill="${b}" fill-opacity="0.9"/><circle cx="99" cy="40" r="3.5" fill="${b}" fill-opacity="0.8"/><circle cx="112" cy="55" r="4" fill="${b}" fill-opacity="0.85"/>`,aligned:`<circle cx="58" cy="48" r="3.5" fill="${b}"/><circle cx="74" cy="48" r="3.5" fill="${b}"/><circle cx="90" cy="48" r="3.5" fill="${b}"/><circle cx="106" cy="48" r="3.5" fill="${b}"/>`,lens:`<ellipse cx="80" cy="46" rx="30" ry="4.5" fill="${b}" transform="rotate(-4 80 46)"/>`,crack:`<polyline points="66,29 73,38 68,44 78,50 72,57 82,63 78,68" fill="none" stroke="${b}" stroke-width="2.6" stroke-linejoin="round"/>`,centreLine:`<rect x="42" y="46" width="76" height="4" rx="2" fill="${b}"/>`,edgeLine:`<rect x="44" y="34" width="70" height="3" rx="1.5" fill="${b}"/>`,toe:`<rect x="36" y="29" width="42" height="3" rx="1.5" fill="${b}"/><rect x="92" y="29" width="34" height="3" rx="1.5" fill="${b}"/>`,concave:`<rect x="44" y="42" width="72" height="12" rx="6" fill="${b}" fill-opacity="0.28"/><rect x="44" y="50" width="72" height="3" rx="1.5" fill="${b}" fill-opacity="0.75"/>`,hole:`<ellipse cx="80" cy="50" rx="9" ry="7" fill="${b}"/><ellipse cx="80" cy="50" rx="4" ry="3" fill="#efe9e5"/>`,hollow:`<rect x="58" y="46" width="44" height="7" rx="3.5" fill="${b}"/><rect x="63" y="48" width="34" height="3" rx="1.5" fill="#efe9e5"/>`,step:`<rect x="36" y="30" width="44" height="3" rx="1.5" fill="${b}"/><rect x="80" y="36" width="44" height="3" rx="1.5" fill="${b}"/>`,mixed:`<circle cx="58" cy="42" r="3.5" fill="${b}"/><rect x="70" y="47" width="22" height="3" rx="1.5" fill="${b}"/><circle cx="104" cy="52" r="4" fill="${b}"/>`};function we(e){let t=e==="centreLine"||e==="edgeLine"||e==="toe"||e==="concave"||e==="lens"||e==="crack"||e==="step",i=t?44:66,n=t?116:94,a=84,s=(k,$,w)=>`
+      <line x1="${k}" y1="${w}" x2="${$}" y2="${w}" stroke="${A}" stroke-width="1"/>
+      <line x1="${k}" y1="${w-3}" x2="${k}" y2="${w+3}" stroke="${A}" stroke-width="1"/>
+      <line x1="${$}" y1="${w-3}" x2="${$}" y2="${w+3}" stroke="${A}" stroke-width="1"/>`,o=e==="dot"||e==="dots"||e==="hole"||e==="hollow",d=o?38:40,f=o?58:56,p=k=>`
+      <line x1="${k}" y1="${d}" x2="${k}" y2="${f}" stroke="${A}" stroke-width="1"/>
+      <line x1="${k-3}" y1="${d}" x2="${k+3}" y2="${d}" stroke="${A}" stroke-width="1"/>
+      <line x1="${k-3}" y1="${f}" x2="${k+3}" y2="${f}" stroke="${A}" stroke-width="1"/>`;return`${s(i,n,a)}
+      <text x="${(i+n)/2}" y="${a-5}" text-anchor="middle" font-size="9" fill="${A}">L</text>
+      ${p(126)}
+      <text x="131" y="51" font-size="9" fill="${A}">W</text>`}function M(e,t=!1){return`<svg viewBox="0 0 160 96" role="img" aria-hidden="true" class="shape-svg">
+      <rect x="0.5" y="0.5" width="159" height="95" fill="#fdfcfa" stroke="${j}"/>
+      <rect x="1" y="30" width="158" height="36" fill="#efe9e5"/>
+      <line x1="1" y1="30" x2="159" y2="30" stroke="${j}" stroke-dasharray="4 3"/>
+      <line x1="1" y1="66" x2="159" y2="66" stroke="${j}" stroke-dasharray="4 3"/>
+      <line x1="1" y1="48" x2="159" y2="48" stroke="${j}" stroke-dasharray="2 4"/>
+      ${$e[e]}
+      ${t?we(e):""}
+    </svg>`}function m(e){return e.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}var B=25.4,l={code:"b313",service:"normal",unit:"mm",t:"8.2",weld:"300",od:"168.3",d:"ip",values:{}},I=e=>document.querySelector(e),T=e=>{let t=Number(String(e!=null?e:"").replace(",",".").replace(/[^\d.\-]/g,""));return Number.isFinite(t)?t:0},F=()=>l.unit==="in"?B:1,z=(e=l.code,t=l.d)=>`${e}:${t}`,U=(e=z())=>{var t,i;return(i=(t=l.values)[e])!=null?i:t[e]={}},D=()=>{var e;return(e=P[l.code].find(t=>t.id===l.d))!=null?e:P[l.code][0]},V=()=>({t:T(l.t)*F(),weld:T(l.weld)*F(),od:T(l.od)*F(),service:l.service});function C(e){var i;let t=U()[e.key];return t!==void 0?t:e.kind==="choice"?e.def:(i=e.def)!=null?i:""}function Ie(){let e={};for(let t of D().fields){let i=C(t);t.kind==="choice"?e[t.key]=i:String(i).trim()!==""&&(e[t.key]=T(i)*F())}return e}function _(e,t,i,n=!1){return`<div class="seg${n?" small":""}" role="group">${t.map(a=>`<button type="button" data-act="set" data-group="${e}" data-value="${a.value}" aria-pressed="${a.value===i}">${m(a.label)}</button>`).join("")}</div>`}function N(e,t,i,n){return`<label class="jf"><span class="jf-label">${t}</span>
+      <span class="jf-input"><input data-joint="${e}" inputmode="decimal" autocomplete="off" spellcheck="false" value="${m(i)}"><span class="suffix">${l.unit}</span></span>
+      <span class="jf-hint">${n}</span></label>`}function Pe(){let e=x[l.code];return`
+  <header class="head">
+    <h1>RT film interpretation</h1>
+    <p class="fact">ASME B31.3 piping · ASME VIII-1 vessel · API 1104 pipeline</p>
+    <p class="intro">Pick the code, the defect shape and the sizes you measured on the film. Each entry returns the accept or reject status under that code, with the clause it comes from.</p>
+  </header>
+
+  <section class="block">
+    <h2>Code and joint</h2>
+    ${_("code",[{value:"b313",label:"ASME B31.3"},{value:"v8",label:"ASME VIII-1"},{value:"api",label:"API 1104"}],l.code)}
+    <p class="meta" id="meta">${m(e.edition)}</p>
+    <div id="service-wrap">${_("service",[{value:"normal",label:"Normal and Category M"},{value:"severe",label:"Severe cyclic"}],l.service,!0)}</div>
+    <div class="row2">
+      <div class="row2-cell"><span class="jf-label">Units</span>${_("unit",[{value:"mm",label:"mm"},{value:"in",label:"inch"}],l.unit,!0)}</div>
+    </div>
+    <div class="joint">
+      ${N("t","Wall thickness t",l.t,"Thinner of the two parts joined.")}
+      ${N("weld","Weld length examined",l.weld,"Used by the 8% and one-sixth rules.")}
+      <div id="od-wrap">${N("od","Pipe outside diameter",l.od,"API 1104 slag limits change under 60.3 mm.")}</div>
+    </div>
+  </section>
+
+  <section class="block">
+    <h2>Defect shape</h2>
+    <p class="meta">Tap what you see on the film.</p>
+    <div class="grid" id="grid">${P[l.code].map(t=>`<button type="button" class="card" data-act="pick" data-id="${t.id}" aria-pressed="${t.id===l.d}">
+            <span class="card-svg">${M(t.shape)}</span>
+            <span class="card-name">${m(t.name)}</span>
+            <span class="card-short">${m(t.short)}</span>
+        </button>`).join("")}</div>
+  </section>
+
+  <section class="block" id="result"></section>
+
+  <section class="block">
+    <h2>Limits at this wall</h2>
+    <p class="meta" id="sheet-meta"></p>
+    <div id="sheet"></div>
+  </section>
+
+  <section class="block notes">
+    <h2>What this page does not decide</h2>
+    <ul>
+      <li>Film quality: image quality indicator, density, coverage and technique. Those come from the code and your procedure, not from a size.</li>
+      <li>Depth from film density. Undercut depth and concavity need a gauge or a density comparison against the parent metal.</li>
+      <li>Scattered porosity charts: VIII-1 Appendix 4 figures and API 1104 Figures 20 and 21 are printed at full scale and cannot be reduced to a number here.</li>
+      <li>Anything your engineering design sets tighter than the code. The design governs when it is stricter.</li>
+    </ul>
+    <p class="fine">Editions used: ${m(x.b313.edition)}, ${m(x.v8.edition)}, ${m(x.api.edition)}. B31.3 renamed Table 341.3.2 to 341.3.2-1 in 2024 and dropped the old depth note for incomplete penetration. Values were transcribed from the code text on 30 December 2026; check them against the edition your contract names before you sign a report.</p>
+  </section>
+
+  <footer class="foot">Every calculation runs in this page. Nothing is stored or sent.</footer>`}function xe(e){return`<div class="check ${e.pass?"ok":"no"}">
+      <div class="c-main"><span class="c-measure">${m(e.measure)}</span><span class="c-clause">${m(e.clause)}</span>${e.note?`<span class="c-note">${m(e.note)}</span>`:""}</div>
+      <div class="c-vals"><span class="c-value">${m(e.value)}</span><span class="c-vs">${e.pass?"limit":'<b class="c-flag">over</b> limit'} ${m(e.limit)}</span></div>
+    </div>`}function Ae(){return D().fields.map(e=>{let t=typeof e.label=="function"?e.label(V()):e.label;if(e.kind==="choice"){let a=C(e);return`<div class="field"><span class="f-label">${m(t)}</span>
+              <div class="seg small" role="group">${e.options.map(s=>`<button type="button" data-act="opt" data-key="${e.key}" data-value="${s.value}" aria-pressed="${s.value===a}">${m(s.label)}</button>`).join("")}</div></div>`}let i=C(e),n=e.kind==="num"?"":`<span class="suffix">${l.unit}</span>`;return`<label class="field"><span class="f-label">${m(t)}${e.optional?" <em>optional</em>":""}</span>
+          <span class="f-input"><input data-field="${e.key}" inputmode="decimal" autocomplete="off" spellcheck="false" value="${m(i)}">${n}</span>
+          ${e.hint?`<span class="f-hint">${m(e.hint)}</span>`:""}</label>`}).join("")}function H(){let e=D();if(T(l.t)<=0)return{v:"idle",r:null,note:"Enter the wall thickness to get a status."};let t=e.fields.filter(a=>a.kind!=="choice"&&!a.optional),i=t.some(a=>String(C(a)).trim()!=="");if(t.length&&!i)return{v:"idle",r:null,note:"Enter the size you measured to get the status."};let n=e.run(Ie(),V());return{v:n.verdict,r:n,note:""}}function Se(e,t){let i=V(),n=D(),a=x[l.code],s=[`RT film interpretation — ${a.name}, ${l.code==="b313"?l.service==="severe"?"severe cyclic conditions":"Normal and Category M fluid service":a.edition}`,`Wall t = ${y(i.t)} mm, weld length ${y(i.weld)} mm${l.code==="api"?`, pipe OD ${y(i.od)} mm`:""}`,`Defect: ${n.name}`];for(let o of n.fields){let d=typeof o.label=="function"?o.label(i):o.label,f=C(o);String(f).trim()!==""&&s.push(`  ${d}: ${f}${o.kind==="choice"?"":` ${l.unit}`}`)}if(s.push(`Result: ${t.toUpperCase()}${e?` — ${e.headline}`:""}`),e){for(let o of e.checks)s.push(`  ${o.pass?"ok  ":"FAIL"} ${o.measure}: ${o.value}, limit ${o.limit} (${o.clause})`);for(let o of e.film)s.push(`  still on the film: ${o}`)}return s.push("Checked against the code text, 30 December 2026."),s.join(`
+`)}function Ee(e,t,i){let n={accept:"Accept",reject:"Reject",check:"Check the film",idle:"Not entered"},a=l.code==="b313"?l.service==="severe"?"Severe cyclic conditions":"Normal and Category M service":x[l.code].edition;return`<div class="verdict v-${e}">
+        <div class="v-top"><span class="badge">${n[e]}</span><span class="v-code">${m(x[l.code].name)} · ${m(a)}</span></div>
+        <p class="headline">${m(t?t.headline:i)}</p>
+        ${t?`<p class="clause">${m([...new Set(t.checks.map(s=>s.clause))].slice(0,2).join(" · "))}</p>`:""}
+      </div>`}function Te(e){return e?`<div class="checks">${e.checks.map(xe).join("")}</div>`:""}function Le(e){return!e||!e.film.length?"":`<div class="filmbox"><span class="film-label">Still on the film</span><ul>${e.film.map(t=>`<li>${m(t)}</li>`).join("")}</ul></div>`}function Ce(e){return e==="idle"?"":'<div class="actions"><button type="button" class="ghost" data-act="copy">Copy record</button><span class="copied" id="copied"></span></div>'}function W(){let e=I("#result");if(!e)return;let t=D();e.innerHTML=`<div id="v-slot"></div>
+      <div class="panel">
+        <div class="panel-shape">
+          <div class="big-svg">${M(t.shape,!0)}</div>
+          <p class="shape-cap"><strong>${m(t.name)}</strong>${m(t.short)}</p>
+        </div>
+        <div class="panel-fields"><div class="fields">${Ae()}</div></div>
+      </div>
+      <div id="c-slot"></div>
+      <div id="f-slot"></div>
+      <div id="a-slot"></div>`,q()}function q(){let{v:e,r:t,note:i}=H(),n=I("#v-slot");n&&(n.innerHTML=Ee(e,t,i));let a=I("#c-slot");a&&(a.innerHTML=Te(t));let s=I("#f-slot");s&&(s.innerHTML=Le(t));let o=I("#a-slot");o&&(o.innerHTML=Ce(e))}var De={rounded:[{size:999,iso:"close"}],porosity:[{size:999}],slag:[{type:"esi",wid:0,agg:0,len:0},{type:"isi",wid:0,agg:0,len:0}]};function K(){let e=I("#sheet"),t=I("#sheet-meta");if(!e)return;let i=V();if(t&&(t.textContent=`t = ${y(i.t)} mm, weld length ${y(i.weld)} mm${l.code==="api"?`, pipe OD ${y(i.od)} mm`:""}.`),i.t<=0){e.innerHTML='<p class="meta">Enter the wall thickness.</p>';return}e.innerHTML=P[l.code].map(n=>{var o;let a=(o=De[n.id])!=null?o:[{}],s=[];for(let d of a){let f=n.run(d,i);for(let p of f.checks)s.push(`<div class="srow"><span>${m(p.measure)}</span><span class="slim">${m(p.limit)}</span></div>`)}return`<div class="sblock"><h3>${m(n.name)}</h3>${s.slice(0,4).join("")}</div>`}).join("")}function R(){let e=I("#meta");e&&(e.textContent=x[l.code].edition);let t=I("#service-wrap");t&&(t.style.display=l.code==="b313"?"":"none");let i=I("#od-wrap");i&&(i.style.display=l.code==="api"?"":"none"),document.querySelectorAll('[data-act="set"]').forEach(a=>{let s=a.dataset.group,o=s==="code"?l.code:s==="service"?l.service:l.unit;a.setAttribute("aria-pressed",String(a.dataset.value===o))});let n=I("#grid");n&&(n.innerHTML=P[l.code].map(a=>`<button type="button" class="card" data-act="pick" data-id="${a.id}" aria-pressed="${a.id===l.d}">
+            <span class="card-svg">${M(a.shape)}</span>
+            <span class="card-name">${m(a.name)}</span>
+            <span class="card-short">${m(a.short)}</span>
+        </button>`).join("")),document.querySelectorAll("[data-joint]").forEach(a=>{var d;let s=a.dataset.joint;a.value!==l[s]&&(a.value=l[s]);let o=(d=a.parentElement)==null?void 0:d.querySelector(".suffix");o&&(o.textContent=l.unit)}),W(),K()}var S=null;function je(e,t){if(e===t)return;if(S&&S.unit===t){l.t=S.t,l.weld=S.weld,l.od=S.od,l.values=JSON.parse(JSON.stringify(S.values)),S=null;return}S={unit:e,t:l.t,weld:l.weld,od:l.od,values:JSON.parse(JSON.stringify(l.values))};let i=e==="mm"?1/B:B,n=a=>String(a).trim()===""?a:String(Math.round(T(a)*i*1e3)/1e3);l.t=n(l.t),l.weld=n(l.weld),l.od=n(l.od);for(let a of Object.keys(l.values))for(let s of Object.keys(l.values[a]))l.values[a][s]=n(l.values[a][s])}function E(){let e=new URLSearchParams;e.set("code",l.code),l.code==="b313"&&e.set("service",l.service),e.set("unit",l.unit),e.set("t",l.t),e.set("weld",l.weld),l.code==="api"&&e.set("od",l.od),e.set("d",l.d);for(let[t,i]of Object.entries(U()))String(i).trim()!==""&&e.set(`f_${t}`,i);history.replaceState(null,"",`?${e.toString()}`)}function Me(){let e=new URLSearchParams(location.search),t=e.get("code");(t==="b313"||t==="v8"||t==="api")&&(l.code=t);let i=e.get("service");(i==="severe"||i==="normal")&&(l.service=i);let n=e.get("unit");(n==="in"||n==="mm")&&(l.unit=n);for(let o of["t","weld","od"]){let d=e.get(o);d&&(l[o]=d)}let a=e.get("d");a&&P[l.code].some(o=>o.id===a)?l.d=a:l.d=P[l.code].some(o=>o.id==="ip")?"ip":P[l.code][0].id;let s={};e.forEach((o,d)=>{d.startsWith("f_")&&(s[d.slice(2)]=o)}),Object.keys(s).length&&(l.values[z()]=s)}function Re(){let e=I("#app");e&&(Me(),e.innerHTML=Pe(),R(),E(),e.addEventListener("click",t=>{var a;let i=t.target.closest("[data-act]");if(!i)return;let n=i.dataset.act;if(n==="set"){let s=i.dataset.group,o=i.dataset.value;if(s==="code"&&o!==l.code)l.code=o,l.d=P[l.code][0].id;else if(s==="service")l.service=o;else if(s==="unit"){let d=o;je(l.unit,d),l.unit=d}R(),E()}else if(n==="pick")l.d=i.dataset.id,R(),E();else if(n==="opt")U()[i.dataset.key]=i.dataset.value,R(),E();else if(n==="copy"){let{v:s,r:o}=H(),d=Se(o,s),f=k=>{var w;let $=I("#copied");if($&&($.textContent=k?"Copied":"Select the text in the box below"),!k){let L=document.createElement("textarea");L.value=d,L.className="fallback",L.rows=8,(w=i.parentElement)==null||w.appendChild(L),L.select()}},p=(a=navigator.clipboard)==null?void 0:a.writeText(d);p?p.then(()=>f(!0)).catch(()=>f(!1)):f(!1)}}),e.addEventListener("input",t=>{let i=t.target;if(i.dataset.joint){let n=i.dataset.joint;l[n]=i.value,W(),K(),E()}else i.dataset.field&&(U()[i.dataset.field]=i.value,q(),E())}))}Re();})();
+
+</script>
+</body>
+</html>
