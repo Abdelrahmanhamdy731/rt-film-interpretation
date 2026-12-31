@@ -296,6 +296,8 @@ body.waiting #app, body.waiting #bar, body.waiting #admin, body.waiting #pwpanel
 .admin-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .admin-row input { flex: 1 1 160px; min-width: 0; border: 1px solid rgba(77,53,51,0.2); border-radius: 8px; padding: 9px 11px; font: inherit; font-size: 16px; }
 .admin-row button { border: 0; border-radius: 8px; background: var(--ink); color: #fff; padding: 9px 14px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.admin-row select { flex: 1 1 220px; min-width: 0; border: 1px solid rgba(77,53,51,0.2); border-radius: 8px; padding: 9px 11px; font: inherit; font-size: 16px; background: #fff; color: var(--ink); }
+.admin-row input.bad { border-color: var(--red); background: rgba(200,30,43,0.06); }
 .admin-msg { font-size: 13px; margin: 4px 0 12px; color: var(--ink-2); }
 .admin-msg.bad { color: #a12c2c; }
 table.mem { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -3975,6 +3977,7 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
     );
   let me = null,
     isAdmin = false,
+    memberRows = null,
     critInfo = null;
 
   function hidePanels() {
@@ -3984,6 +3987,7 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
     q("#btn-admin").hidden = true;
     me = null;
     isAdmin = false;
+    memberRows = null;
     critInfo = null;
     if (window.WELD) window.WELD.setCriteria({});
   }
@@ -4463,7 +4467,7 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
       <p class="admin-msg" id="nu-msg"></p>
       <div id="pw-box"></div>
       <div id="mem-list">Loading...</div>
-    </div>` + criteriaCard();
+    </div>` + setPasswordCard() + criteriaCard();
     q("#nu-add").addEventListener("click", async () => {
       const email = q("#nu-email").value.trim(),
         msg = q("#nu-msg"),
@@ -4493,7 +4497,72 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
       await listMembers();
     });
     await listMembers();
+    q("#sp-save").addEventListener("click", async () => {
+      const sel = q("#sp-who"),
+        p1 = q("#sp-pass"),
+        p2 = q("#sp-pass2"),
+        msg = q("#sp-msg"),
+        btn = q("#sp-save");
+      p1.classList.remove("bad");
+      p2.classList.remove("bad");
+      const id = sel.value;
+      if (!id) {
+        msg.className = "admin-msg bad";
+        msg.textContent = "Pick the account first.";
+        return;
+      }
+      if (p1.value.length < 8) {
+        p1.classList.add("bad");
+        msg.className = "admin-msg bad";
+        msg.textContent = "Use at least 8 characters for the password.";
+        return;
+      }
+      if (p1.value !== p2.value) {
+        p2.classList.add("bad");
+        msg.className = "admin-msg bad";
+        msg.textContent = "The two passwords are not the same.";
+        return;
+      }
+      const row = (memberRows || []).find((m) => m.id === id);
+      const who = row ? row.email : "that account";
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      const { error } = await sb.rpc("admin_set_password", {
+        p_id: id,
+        p_password: p1.value,
+      });
+      btn.disabled = false;
+      btn.textContent = "Save password";
+      if (error) {
+        msg.className = "admin-msg bad";
+        msg.textContent = error.message;
+        return;
+      }
+      p1.value = "";
+      p2.value = "";
+      sel.value = "";
+      msg.className = "admin-msg";
+      msg.textContent =
+        "Password changed for " +
+        who +
+        ". Give it to them; they can change it after signing in.";
+    });
     renderCriteria();
+  }
+  function setPasswordCard() {
+    return `<div class="admin-card" style="margin-top:14px">
+      <h2>Set a password for an account</h2>
+      <p class="admin-msg">Pick the account, type the new password twice, then save. They sign in with it next time. This works for any account, your own included.</p>
+      <div class="admin-row">
+        <select id="sp-who" aria-label="account"><option value="">Pick the account</option></select>
+      </div>
+      <div class="admin-row">
+        <input id="sp-pass" type="password" placeholder="new password (8+)" autocomplete="new-password" spellcheck="false">
+        <input id="sp-pass2" type="password" placeholder="repeat new password" autocomplete="new-password" spellcheck="false">
+        <button type="button" id="sp-save">Save password</button>
+      </div>
+      <p class="admin-msg" id="sp-msg"></p>
+    </div>`;
   }
   async function setStatus(id, to, email) {
     if (
@@ -4532,6 +4601,20 @@ table.mem button { border: 1px solid rgba(77,53,51,0.2); background: #fff; borde
     if (error) {
       box.innerHTML = `<p class="admin-msg bad">${esc(error.message)}</p>`;
       return;
+    }
+    memberRows = data;
+    const sel = q("#sp-who");
+    if (sel) {
+      const keep = sel.value;
+      sel.innerHTML =
+        `<option value="">Pick the account</option>` +
+        data
+          .map(
+            (m) =>
+              `<option value="${esc(m.id)}">${esc(m.email)}${m.id === (me && me.id) ? " (you)" : ""}${m.role === "admin" ? " - admin" : ""} - ${esc(m.status)}</option>`,
+          )
+          .join("");
+      if (keep) sel.value = keep;
     }
     const rank = { pending: 0, approved: 1, revoked: 2 };
     data.sort(
